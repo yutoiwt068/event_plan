@@ -101,7 +101,11 @@ label.brand-ic{cursor:pointer;}
 /* filters */
 .filters{display:flex;gap:8px;overflow-x:auto;margin:-4px -2px 14px;padding:4px 2px;scrollbar-width:none;}
 .filters::-webkit-scrollbar{display:none;}
-.vsw{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin:0 0 12px;}
+.tb{display:flex;gap:8px;align-items:center;margin:0 0 12px;}.tb .vsw{flex:1;margin:0;}
+.ib{position:relative;width:44px;height:44px;flex-shrink:0;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font-size:18px;font-weight:800;}
+.ib.on{background:var(--soft);border-color:var(--ac);}.ib .dot{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--ac);}
+.sq-panel{margin:0 0 12px;}.sq-panel .srch input{margin-bottom:10px;}.sq-panel .filters{margin-bottom:0;}
+.trow.tool{cursor:pointer;}.vsw{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin:0 0 12px;}
 .vsw button{flex:1;border:none;background:transparent;color:var(--tx2);font-weight:700;font-size:14px;padding:8px 6px;border-radius:9px;min-height:38px;}
 .vsw button.on{background:var(--card);color:var(--tx);box-shadow:var(--shadow);}
 .mc-h{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
@@ -400,7 +404,7 @@ async function handleIconFile(input){
 let S={projects:[],cur:null};
 let MODE='local';       // local: 端末内で編集可 / locked: 閲覧専用（公開データ）
 let EMBEDDED_ICON=false;
-const UI={pv:'list',cm:'',cd:'',q:'',spotVenue:'',radius:500,nearCat:'',near:null,geo:null,spotCat:'all',admin:false,view:'main',tab:'plan',kind:'all',scope:'cur',selMode:false,sel:new Set()};
+const UI={sqo:false,pv:'list',cm:'',cd:'',q:'',spotVenue:'',radius:500,nearCat:'',near:null,geo:null,spotCat:'all',admin:false,view:'main',tab:'plan',kind:'all',scope:'cur',selMode:false,sel:new Set()};
 
 function seed(){
   const it=(title,kind,date,o={})=>Object.assign({id:uid(),title,kind,status:'before',date,time:'',venue:'',price:0,paid:0,links:[],note:'',cast:[]},o);
@@ -738,18 +742,27 @@ function planListHtml(p){
   }).join('');
   return days||`<div class="empty">${UI.q.trim()?'「'+esc(UI.q.trim())+'」に一致する予定はありません':'まだ予定がありません'+(ed?'<br>「＋ 予定を追加」から登録しましょう':'')}</div>`;
 }
+
+function toolsModal(){
+  const p=P(),ed=canEdit();
+  const row=(act,ic,t,sub)=>`<button class="trow tool" data-act="${act}"><span class="trd">${ic}</span><span class="trt">${t}<small>${sub}</small></span></button>`;
+  openModal(`<h3>その他の機能</h3>
+   ${p.items.some(i=>i.date&&i.status!=='cancel')?row('calmodal','📅','カレンダーに追加（.ics）','Googleカレンダー等に予定を登録'):''}
+   ${allCast(p).length?row('roster','🎤','出演者から探す','名前をタップして出演予定を見る'):''}
+   ${ed?row('importmodal','📷','画像・テキストから追加','チケット画像や文章から予定を作成'):''}
+   <div class="mrow" style="margin-top:14px"><button class="btn" data-act="closemodal">閉じる</button></div>`);
+}
 function planHtml(p){
   const ed=canEdit();
   const kinds=[...new Set(p.items.map(i=>i.kind))];
   const filters=kinds.length>1?`<div class="filters"><button class="fchip${UI.kind==='all'?' on':''}" data-act="kind" data-k="all">すべて</button>${kinds.map(k=>`<button class="fchip${UI.kind===k?' on':''}" data-act="kind" data-k="${k}">${KINDS[k].ic} ${KINDS[k].l}</button>`).join('')}</div>`:'';
   const list=visibleItems(p);
-  const calBtn=p.items.some(i=>i.date&&i.status!=='cancel')?'<button class="tbtn" data-act="calmodal">📅 カレンダーに追加（.ics）</button>':'';
-  const rosBtn=allCast(p).length?'<button class="tbtn" data-act="roster">🎤 出演者から探す</button>':'';
-  const impBtn=ed?'<button class="tbtn" data-act="importmodal">📷 画像・テキストから追加</button>':'';
-  const calRow=(!UI.selMode&&(calBtn||impBtn||rosBtn))?`<div class="cal-row">${calBtn}${rosBtn}${impBtn}</div>`:'';
-  const sw=`<div class="vsw"><button class="${UI.pv==='list'?'on':''}" data-act="pview" data-v="list">☰ リスト</button><button class="${UI.pv==='cal'?'on':''}" data-act="pview" data-v="cal">📅 月カレンダー</button></div>`;
-  const srch=`<div class="srch"><input type="search" id="q-input" placeholder="🔍 予定・出演者・会場・メモを検索" value="${esc(UI.q)}" autocomplete="off"></div>`;
-  return `<div class="card"><div class="card-h"><span class="card-t">スケジュール</span>${ed?(UI.selMode?`<span style="display:flex;gap:10px;align-items:center"><span class="sub">${UI.sel.size}件選択中</span><button class="btn sm ghost" data-act="selexit">キャンセル</button></span>`:`<span style="display:flex;gap:8px"><button class="btn sm ghost" data-act="selmode">☑ 選択</button><button class="btn sm" data-act="additem">＋ 予定を追加</button></span>`):`<span class="sub">${list.length}件</span>`}</div>${calRow}${sw}${srch}${filters}<div id="plan-list">${planListHtml(p)}</div></div>`;
+  const hasTools=p.items.some(i=>i.date&&i.status!=='cancel')||allCast(p).length||ed;
+  const filtOn=UI.q.trim()||UI.kind!=='all',panelOpen=UI.sqo||filtOn;
+  const sw=`<div class="vsw"><button class="${UI.pv==='list'?'on':''}" data-act="pview" data-v="list">☰ リスト</button><button class="${UI.pv==='cal'?'on':''}" data-act="pview" data-v="cal">📅 カレンダー</button></div>`;
+  const tb=`<div class="tb">${sw}<button class="ib${panelOpen?' on':''}" data-act="sq" aria-label="検索・絞り込み" aria-expanded="${panelOpen}">🔍${filtOn?'<i class="dot"></i>':''}</button>${hasTools&&!UI.selMode?'<button class="ib" data-act="tools" aria-label="その他の機能">⋯</button>':''}</div>`;
+  const panel=panelOpen?`<div class="sq-panel"><div class="srch"><input type="search" id="q-input" placeholder="予定・出演者・会場・メモを検索" value="${esc(UI.q)}" autocomplete="off"></div>${filters}</div>`:'';
+  return `<div class="card"><div class="card-h"><span class="card-t">スケジュール</span>${ed?(UI.selMode?`<span style="display:flex;gap:10px;align-items:center"><span class="sub">${UI.sel.size}件選択中</span><button class="btn sm ghost" data-act="selexit">キャンセル</button></span>`:`<span style="display:flex;gap:8px"><button class="btn sm ghost" data-act="selmode">☑ 選択</button><button class="btn sm" data-act="additem">＋ 予定を追加</button></span>`):`<span class="sub">${list.length}件</span>`}</div>${tb}${panel}<div id="plan-list">${planListHtml(p)}</div></div>`;
 }
 function itemHtml(i){
   const ed=canEdit(),k=KINDS[i.kind],sm=UI.selMode&&ed,cal=gcalUrl(i);
@@ -1346,6 +1359,8 @@ const A={
   savehero:()=>{const r=document.querySelector('input[name=hero]:checked');if(r){setHeroPref(P(),r.value);toast('この端末の表示を変更しました');}closeModal();render();},
   edit:el=>itemModal(el.dataset.id),
   detail:el=>detailModal(el.dataset.id),
+  sq:()=>{UI.sqo=!(UI.sqo||UI.q.trim()||UI.kind!=='all');if(!UI.sqo){UI.q='';UI.kind='all';}render();if(UI.sqo){const n=$('#q-input');if(n)n.focus();}},
+  tools:()=>toolsModal(),
   pview:el=>{UI.pv=el.dataset.v;render();},
   cmon:el=>{const [y,m]=UI.cm.split('-').map(Number),d=new Date(y,m-1+Number(el.dataset.d),1);UI.cm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');UI.cd='';render();},
   ctoday:()=>{UI.cm=todayStr().slice(0,7);UI.cd='';render();},
