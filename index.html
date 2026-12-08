@@ -49,6 +49,7 @@ label.brand-ic{cursor:pointer;}
 .pchip{flex-shrink:0;border:1.5px solid var(--bd);background:var(--card);border-radius:99px;padding:8px 16px;font-size:14px;font-weight:600;color:var(--tx2);display:flex;align-items:center;gap:8px;min-height:40px;}
 .pchip i{width:10px;height:10px;border-radius:50%;display:inline-block;}
 .pchip.on{border-color:var(--ac);color:var(--tx);background:var(--ac-soft);}
+.archbox{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:12px;padding:10px 12px;margin:4px 0 12px;font-size:13px;line-height:1.5;}.archbox.hint{outline:1.5px solid var(--ac);}
 .pchip.add{border-style:dashed;color:var(--tx3);}
 
 /* hero */
@@ -443,7 +444,7 @@ function normalize(d){
     id:p.id||uid(),name:p.name||'無題のイベント',sub:p.sub||'',color:p.color||COLORS[0],
     items:(p.items||[]).map(i=>({id:i.id||uid(),title:i.title||'',kind:KINDS[i.kind]?i.kind:'other',status:STATUS[i.status]?i.status:'before',date:i.date||'',time:i.time||'',venue:i.venue||'',price:Number(i.price)||0,paid:Number(i.paid)||0,links:(i.links||[]).filter(l=>l&&l.url),note:i.note||'',cast:normCast(i.cast)})),
     payments:Array.isArray(p.payments)?p.payments.map(x=>({id:x.id||uid(),title:x.title||'',kind:KINDS[x.kind]?x.kind:'other',amount:Number(x.amount)||0,paid:Number(x.paid)||0,method:x.method||'',links:(x.links||[]).filter(l=>l&&l.url),note:x.note||'',cancel:!!x.cancel})):null,
-    baseVenue:p.baseVenue||'',
+    baseVenue:p.baseVenue||'',archived:!!p.archived,
     spots:(p.spots||[]).map(x=>({id:x.id||uid(),name:x.name||'',cat:SPOTS[x.cat]?x.cat:'other',place:x.place||'',access:x.access||'',hours:x.hours||'',note:x.note||'',links:(x.links||[]).filter(l=>l&&l.url)})),
     funds:(p.funds||[]).map(f=>({label:f.label||'',amount:Number(f.amount)||0})),
     links:(p.links||[]).filter(l=>l&&l.url).map(l=>({label:l.label||'',url:l.url,type:l.type||'auto'}))
@@ -625,7 +626,9 @@ function render(){
     ?`<label class="brand-ic${ICON?' has-custom':''}" for="app-icon-input" title="アイコンを変更">${iconInner}<span class="brand-badge">✎</span><input class="brand-in" type="file" id="app-icon-input" accept="image/*"></label>`
     :`<div class="brand-ic${ICON?' has-custom':''}">${iconInner}</div>`;
   const modeSw=MODE==='local'?`<div class="mode" role="tablist"><button class="${!UI.admin?'on':''}" data-act="viewmode">閲覧</button><button class="${UI.admin?'on adm':''}" data-act="${UI.admin?'viewmode-admin':'login'}">管理</button></div>`:'<span class="pill-btn" style="border-style:dashed;color:var(--tx3)">閲覧専用</span>';
-  const pbar=(S.projects.length>1||canEdit())?`<nav class="pbar" aria-label="イベント切替">${S.projects.map(x=>`<button class="pchip${x.id===p.id?' on':''}" data-act="proj" data-id="${x.id}"><i style="background:${esc(x.color)}"></i>${esc(x.name)}</button>`).join('')}${canEdit()?'<button class="pchip add" data-act="newproj">＋ イベント追加</button>':''}</nav>`:'';
+  const act=S.projects.filter(x=>!x.archived),arc=S.projects.filter(x=>x.archived);
+  const shown=act.concat(p.archived?[p]:[]);
+  const pbar=(S.projects.length>1||canEdit())?`<nav class="pbar" aria-label="イベント切替">${shown.map(x=>`<button class="pchip${x.id===p.id?' on':''}" data-act="proj" data-id="${x.id}"><i style="background:${esc(x.color)}"></i>${x.archived?'📁 ':''}${esc(x.name)}</button>`).join('')}${arc.length?`<button class="pchip add" data-act="archlist">📁 アーカイブ（${arc.length}）</button>`:''}${canEdit()?'<button class="pchip add" data-act="newproj">＋ イベント追加</button>':''}</nav>`:'';
   let body='';
   if(UI.view==='manage'&&canEdit())body=manageHtml(p);
   else body=mainHtml(p);
@@ -1001,13 +1004,24 @@ function linksHtml(p){
   const html=order.map(t=>`<div class="lgroup"><div class="lgroup-t">${LTYPES[t].l}</div>${groups[t].map(x=>`<div class="lrow"><a class="link" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="link-ic">${LTYPES[t].ic}</span><span class="link-b"><div class="link-t">${esc(x.l.label||domain(x.u))}</div><div class="link-d">${esc(domain(x.u))}</div></span><span class="link-go">↗</span></a>${ed?`<button class="edit-b" style="height:auto" data-act="editlink" data-i="${x.idx}" aria-label="編集">✎</button>`:''}</div>`).join('')}</div>`).join('');
   return `<div class="card"><div class="card-h"><span class="card-t">リンク</span>${ed?'<button class="btn sm" data-act="addlink">＋ 追加</button>':''}</div>${html||`<div class="empty">リンクはまだありません${ed?'<br>公式サイト・ホテル・Googleドキュメント等を追加できます':''}</div>`}</div>`;
 }
+
+function lastDate(p){const d=p.items.map(i=>i.date).filter(Boolean).sort();return d[d.length-1]||'';}
+function archBox(p){
+  const ld=lastDate(p),ended=ld&&ld<todayStr();
+  if(p.archived)return `<div class="archbox"><div>📁 このイベントはアーカイブ済みです。</div><button class="btn sm" data-act="unarch">一覧に戻す</button></div>`;
+  return `<div class="archbox${ended?' hint':''}"><div>${ended?'🏁 このイベントは終了しています（最終日 '+esc(ld)+'）。':'終わったイベントは、上部の一覧から外してしまっておけます。'}</div><button class="btn sm${ended?'':' ghost'}" data-act="arch">📁 アーカイブする</button></div>`;
+}
+function archModal(){
+  const arc=S.projects.filter(x=>x.archived);
+  openModal(`<h3>📁 アーカイブ</h3><div class="mut" style="margin-bottom:10px">終了したイベントです。タップで開けます。</div>${arc.map(x=>{const ld=lastDate(x);return `<button class="trow tool" data-act="archopen" data-id="${x.id}"><span class="trd"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${esc(x.color)}"></i></span><span class="trt">${esc(x.name)}<small>${esc(x.sub||'')}${ld?' ／ 最終日 '+esc(ld):''}</small></span></button>`;}).join('')||'<div class="empty">アーカイブはありません</div>'}<div class="mrow" style="margin-top:14px"><button class="btn" data-act="closemodal">閉じる</button></div>`);
+}
 function manageHtml(p){
   return `<div class="manage">
   <div class="card"><div class="card-h"><span class="card-t">イベントの設定</span></div>
     <div class="fld"><label>イベント名</label><input type="text" data-pf="name" value="${esc(p.name)}"></div>
     <div class="fld"><label>サブタイトル（会場・期間など）</label><input type="text" data-pf="sub" value="${esc(p.sub)}"></div>
     <div class="fld"><span class="lbl">テーマカラー</span><div class="swatches">${COLORS.map(c=>`<button class="sw${c===p.color?' on':''}" style="background:${c}" data-act="color" data-c="${c}" aria-label="色 ${c}"></button>`).join('')}</div></div>
-    <div class="mrow" style="margin-top:6px"><button class="btn ghost" data-act="dupproj">複製</button><button class="btn danger" data-act="delproj">このイベントを削除</button></div>
+    ${archBox(p)}<div class="mrow" style="margin-top:6px"><button class="btn ghost" data-act="dupproj">複製</button><button class="btn danger" data-act="delproj">このイベントを削除</button></div>
     <p class="help">音楽フェス・ライブ・遠征など、イベントごとにプロジェクトを分けて管理できます。上部の「＋ イベント追加」で新規作成。</p>
   </div>
   <div class="card"><div class="card-h"><span class="card-t">資金（財布・口座など）</span><button class="btn sm ghost" data-act="addfund">＋ 追加</button></div>
@@ -1291,6 +1305,10 @@ function impRender(){
 const A={
   tab:el=>{UI.tab=el.dataset.t;render();window.scrollTo({top:0});},
   kind:el=>{UI.kind=el.dataset.k;render();},
+  arch:()=>{const p=P();if(S.projects.filter(x=>!x.archived).length<2){toast('表示中のイベントが1つだけのため、アーカイブできません');return;}p.archived=true;const n=S.projects.find(x=>!x.archived);S.cur=n.id;save(true);UI.view='main';render();toastUndo('「'+p.name+'」をアーカイブしました');},
+  unarch:()=>{P().archived=false;save(true);render();toast('一覧に戻しました');},
+  archlist:()=>archModal(),
+  archopen:el=>{S.cur=el.dataset.id;UI.view='main';UI.kind='all';UI.q='';closeModal();if(MODE==='local')save(true);render();},
   proj:el=>{S.cur=el.dataset.id;UI.spotVenue='';UI.nearCat='';UI.near=null;UI.selMode=false;UI.sel=new Set();UI.kind='all';if(MODE==='local')save(true);render();},
   login:()=>loginModal(),
   viewmode:()=>{UI.admin=false;UI.selMode=false;UI.sel=new Set();UI.view='main';try{sessionStorage.removeItem(SS_ADMIN);}catch(e){}render();},
