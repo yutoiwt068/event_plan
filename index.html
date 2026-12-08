@@ -102,6 +102,12 @@ label.brand-ic{cursor:pointer;}
 /* filters */
 .filters{display:flex;gap:8px;overflow-x:auto;margin:-4px -2px 14px;padding:4px 2px;scrollbar-width:none;}
 .filters::-webkit-scrollbar{display:none;}
+.vw-h{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--bd);padding-top:calc(8px + env(safe-area-inset-top));}
+#viewer{position:fixed;inset:0;z-index:300;background:var(--card);display:flex;flex-direction:column;}
+.vw-t{flex:1;min-width:0;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;}
+.vw-b{border:1.5px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;min-height:38px;display:flex;align-items:center;}
+.vw-note{font-size:11px;color:var(--tx2);padding:6px 12px;background:var(--soft);line-height:1.5;}
+.vw-f{flex:1;width:100%;border:0;background:#fff;}
 .tb{display:flex;gap:8px;align-items:center;margin:0 0 12px;}.tb .vsw{flex:1;margin:0;}
 .ib{position:relative;width:44px;height:44px;flex-shrink:0;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font-size:18px;font-weight:800;}
 .ib.on{background:var(--soft);border-color:var(--ac);}.ib .dot{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--ac);}
@@ -746,6 +752,37 @@ function planListHtml(p){
   return days||`<div class="empty">${UI.q.trim()?'「'+esc(UI.q.trim())+'」に一致する予定はありません':'まだ予定がありません'+(ed?'<br>「＋ 予定を追加」から登録しましょう':'')}</div>`;
 }
 
+
+/* ===== リンクの開き方（ブラウザ／手帳内） ===== */
+const OPEN_KEY='evt_planner_open_v1';
+const OPEN_L={browser:'ブラウザで開く',app:'手帳内で開く',ask:'毎回選ぶ'};
+const openPref=()=>{const v=sget(OPEN_KEY);return OPEN_L[v]?v:'browser';};
+let PENDING_URL='',PENDING_TITLE='';
+function openExternal(u){window.open(u,'_blank','noopener,noreferrer');}
+function openInApp(u,title){
+  closeViewer();
+  const v=document.createElement('div');v.id='viewer';
+  v.innerHTML=`<div class="vw-h"><button class="vw-b" data-act="vwclose" aria-label="閉じる">‹ 戻る</button><div class="vw-t">${esc(title||domain(u))}</div><a class="vw-b" href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-ext="1">ブラウザで開く ↗</a></div><div class="vw-note">表示されない・ログインできない場合は、右上の「ブラウザで開く」をお使いください（サイト側が手帳内での表示を許可していないことがあります）。</div><iframe class="vw-f" src="${esc(u)}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" title="${esc(title||'リンク')}"></iframe>`;
+  document.body.appendChild(v);document.body.classList.add('noscroll');
+}
+function closeViewer(){const v=$('#viewer');if(v){v.remove();if(!$('#modal-root').innerHTML)document.body.classList.remove('noscroll');}}
+function askOpen(u,title){
+  PENDING_URL=u;PENDING_TITLE=title;
+  openModal(`<h3>リンクを開く</h3><div class="mut" style="margin-bottom:12px;word-break:break-all">${esc(title||domain(u))}<br><small>${esc(domain(u))}</small></div>
+   <button class="btn" style="width:100%;margin-bottom:10px" data-act="opn-app">📖 手帳内で開く</button>
+   <button class="btn ghost" style="width:100%" data-act="opn-br">↗ ブラウザで開く</button>
+   <div class="mrow" style="margin-top:12px"><button class="btn ghost" data-act="closemodal">キャンセル</button></div>`);
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a.ilink:not(.cal), a.link');
+  if(!a||a.dataset.ext||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey)return;
+  const u=safeUrl(a.getAttribute('href'));if(!u)return;
+  const m=openPref();if(m==='browser')return;
+  e.preventDefault();e.stopPropagation();
+  const t=(a.textContent||'').replace(/[↗\s]+$/,'').trim();
+  if(m==='app')openInApp(u,t);else askOpen(u,t);
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer();});
 function toolsModal(){
   const p=P(),ed=canEdit();
   const row=(act,ic,t,sub)=>`<button class="trow tool" data-act="${act}"><span class="trd">${ic}</span><span class="trt">${t}<small>${sub}</small></span></button>`;
@@ -753,6 +790,7 @@ function toolsModal(){
    ${p.items.some(i=>i.date&&i.status!=='cancel')?row('calmodal','📅','カレンダーに追加（.ics）','Googleカレンダー等に予定を登録'):''}
    ${allCast(p).length?row('roster','🎤','出演者から探す','名前をタップして出演予定を見る'):''}
    ${ed?row('importmodal','📷','画像・テキストから追加','チケット画像や文章から予定を作成'):''}
+   ${row('openpref','🔗','リンクの開き方：'+OPEN_L[openPref()],'タップで切り替え（この端末のみ）')}
    <div class="mrow" style="margin-top:14px"><button class="btn" data-act="closemodal">閉じる</button></div>`);
 }
 function planHtml(p){
@@ -760,7 +798,7 @@ function planHtml(p){
   const kinds=[...new Set(p.items.map(i=>i.kind))];
   const filters=kinds.length>1?`<div class="filters"><button class="fchip${UI.kind==='all'?' on':''}" data-act="kind" data-k="all">すべて</button>${kinds.map(k=>`<button class="fchip${UI.kind===k?' on':''}" data-act="kind" data-k="${k}">${KINDS[k].ic} ${KINDS[k].l}</button>`).join('')}</div>`:'';
   const list=visibleItems(p);
-  const hasTools=p.items.some(i=>i.date&&i.status!=='cancel')||allCast(p).length||ed;
+  const hasTools=true;
   const filtOn=UI.q.trim()||UI.kind!=='all',panelOpen=UI.sqo||filtOn;
   const sw=`<div class="vsw"><button class="${UI.pv==='list'?'on':''}" data-act="pview" data-v="list">☰ リスト</button><button class="${UI.pv==='cal'?'on':''}" data-act="pview" data-v="cal">📅 カレンダー</button></div>`;
   const tb=`<div class="tb">${sw}<button class="ib${panelOpen?' on':''}" data-act="sq" aria-label="検索・絞り込み" aria-expanded="${panelOpen}">🔍${filtOn?'<i class="dot"></i>':''}</button>${hasTools&&!UI.selMode?'<button class="ib" data-act="tools" aria-label="その他の機能">⋯</button>':''}</div>`;
@@ -1379,6 +1417,10 @@ const A={
   detail:el=>detailModal(el.dataset.id),
   sq:()=>{UI.sqo=!(UI.sqo||UI.q.trim()||UI.kind!=='all');if(!UI.sqo){UI.q='';UI.kind='all';}render();if(UI.sqo){const n=$('#q-input');if(n)n.focus();}},
   tools:()=>toolsModal(),
+  openpref:()=>{const o=['browser','app','ask'];sset(OPEN_KEY,o[(o.indexOf(openPref())+1)%3]);toolsModal();},
+  'opn-app':()=>{const u=PENDING_URL,t=PENDING_TITLE;closeModal();openInApp(u,t);},
+  'opn-br':()=>{const u=PENDING_URL;closeModal();openExternal(u);},
+  vwclose:()=>closeViewer(),
   pview:el=>{UI.pv=el.dataset.v;render();},
   cmon:el=>{const [y,m]=UI.cm.split('-').map(Number),d=new Date(y,m-1+Number(el.dataset.d),1);UI.cm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');UI.cd='';render();},
   ctoday:()=>{UI.cm=todayStr().slice(0,7);UI.cd='';render();},
