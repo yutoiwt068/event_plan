@@ -108,6 +108,9 @@ label.brand-ic{cursor:pointer;}
 .vw-b{border:1.5px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;min-height:38px;display:flex;align-items:center;}
 .vw-note{font-size:11px;color:var(--tx2);padding:6px 12px;background:var(--soft);line-height:1.5;}
 .vw-f{flex:1;width:100%;border:0;background:#fff;}
+.bkbn{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1.5px solid var(--ac);border-radius:14px;padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.5;}
+.bkbn small{color:var(--tx2);}.bkbn-b{display:flex;gap:8px;}
+.bkinfo{display:flex;flex-direction:column;gap:2px;background:var(--soft);border-radius:12px;padding:10px 12px;margin:4px 0 12px;font-size:13px;}.bkinfo span,.bkinfo small{color:var(--tx2);}.bkinfo b{font-size:15px;}
 .tb{display:flex;gap:8px;align-items:center;margin:0 0 12px;}.tb .vsw{flex:1;margin:0;}
 .ib{position:relative;width:44px;height:44px;flex-shrink:0;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font-size:18px;font-weight:800;}
 .ib.on{background:var(--soft);border-color:var(--ac);}.ib .dot{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--ac);}
@@ -467,7 +470,12 @@ function loadLocal(){
   try{const raw=sget(LS_KEY);S=raw?normalize(JSON.parse(raw)):seed();}catch(e){S=seed();}
   if(!sget(LS_KEY))save(true);
 }
-function save(quiet){sset(LS_KEY,JSON.stringify(S));hpush();if(!quiet)toast('保存しました');}
+const BK_KEY='evt_planner_bk_v1';
+let BK_LAST=null;
+function bkGet(){try{const b=JSON.parse(sget(BK_KEY)||'{}');return {t:b.t||'',c:b.c||0,snz:b.snz||''};}catch(e){return {t:'',c:0,snz:''};}}
+function bkSet(b){sset(BK_KEY,JSON.stringify(b));}
+function bkCount(){const j=JSON.stringify(S.projects);if(BK_LAST===null){BK_LAST=j;return;}if(j!==BK_LAST){BK_LAST=j;const b=bkGet();b.c++;bkSet(b);}}
+function save(quiet){bkCount();sset(LS_KEY,JSON.stringify(S));hpush();if(!quiet)toast('保存しました');}
 /* ===== 変更履歴（元に戻す／やり直す） ===== */
 const HIST_KEY='evt_planner_hist_v1';
 const H={stack:[],idx:-1};
@@ -592,11 +600,36 @@ function exportViewerHtml(){
   downloadBlob('event-viewer.html','text/html','<!DOCTYPE html>\n'+clone.outerHTML);
   toast('閲覧用HTMLを保存しました');
 }
-function exportJson(){downloadBlob('event-backup.json','application/json',JSON.stringify({v:1,cur:S.cur,projects:S.projects,icon:ICON||undefined},null,1));toast('バックアップを保存しました');}
+function backupText(){return JSON.stringify({v:1,saved:new Date().toISOString(),cur:S.cur,projects:S.projects,icon:ICON||undefined},null,1);}
+async function exportJson(){
+  const d=new Date(),pad=n=>String(n).padStart(2,'0');
+  const name=`event-backup-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
+  const text=backupText();let done=false;
+  try{
+    const file=new File([text],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'イベント手帳のバックアップ'});done=true;}
+  }catch(e){if(e&&e.name==='AbortError'){toast('保存をキャンセルしました');return;}}
+  if(!done)downloadBlob(name,'application/json',text);
+  const b=bkGet();b.t=new Date().toISOString();b.c=0;b.snz='';bkSet(b);
+  toast('バックアップを保存しました');render();
+}
+function bkAgo(t){if(!t)return '';const m=Math.floor((Date.now()-new Date(t))/60000);if(m<1)return 'たった今';if(m<60)return m+'分前';const h=Math.floor(m/60);if(h<24)return h+'時間前';return Math.floor(h/24)+'日前';}
+function bkInfo(){const b=bkGet();const dt=b.t?new Date(b.t):null;return {b,txt:dt?`${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}（${bkAgo(b.t)}）`:'まだ保存していません'};}
+function bkDue(){
+  const b=bkGet();if(!b.c)return false;
+  if(b.snz&&new Date(b.snz)>new Date())return false;
+  if(!b.t)return b.c>=5;
+  return (Date.now()-new Date(b.t))>14*864e5||b.c>=30;
+}
+function bkBanner(){
+  if(!canEdit()||!bkDue())return '';
+  const {b}=bkInfo();
+  return `<div class="bkbn"><div>💾 <b>バックアップをおすすめします</b><br><small>${b.t?'前回から '+b.c+'件の変更があります。':'まだバックアップがありません（変更'+b.c+'件）。'}データはこの端末内にだけ保存されています。</small></div><div class="bkbn-b"><button class="btn sm" data-act="dljson">今すぐ保存</button><button class="btn sm ghost" data-act="bksnz">あとで</button></div></div>`;
+}
 function importJson(input){
   const f=input.files&&input.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.projects))throw 0;if(!confirm('現在のデータをバックアップの内容で置き換えます。よろしいですか？'))return;S=normalize(d);if(d.icon){applyAppIcon(d.icon);sset(ICON_KEY,d.icon);}save();render();}catch(e){toast('読み込めないファイルです');}input.value='';};
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.projects))throw 0;const cnt=pp=>`イベント${pp.length}件・予定${pp.reduce((n,x)=>n+(x.items||[]).length,0)}件・支払い${pp.reduce((n,x)=>n+(x.payments||[]).length,0)}件`;if(!confirm('【読み込むファイル】\n'+cnt(d.projects)+(d.saved?'\n保存日時：'+new Date(d.saved).toLocaleString('ja-JP'):'')+'\n\n【現在のデータ】\n'+cnt(S.projects)+'\n\n現在のデータをファイルの内容で置き換えます。よろしいですか？\n（置き換え後も「元に戻す」で戻せます）'))return;S=normalize(d);if(d.icon){applyAppIcon(d.icon);sset(ICON_KEY,d.icon);}save();render();}catch(e){toast('読み込めないファイルです');}input.value='';};
   r.readAsText(f);
 }
 
@@ -637,7 +670,7 @@ function render(){
   const pbar=(S.projects.length>1||canEdit())?`<nav class="pbar" aria-label="イベント切替">${shown.map(x=>`<button class="pchip${x.id===p.id?' on':''}" data-act="proj" data-id="${x.id}"><i style="background:${esc(x.color)}"></i>${x.archived?'📁 ':''}${esc(x.name)}</button>`).join('')}${arc.length?`<button class="pchip add" data-act="archlist">📁 アーカイブ（${arc.length}）</button>`:''}${canEdit()?'<button class="pchip add" data-act="newproj">＋ イベント追加</button>':''}</nav>`:'';
   let body='';
   if(UI.view==='manage'&&canEdit())body=manageHtml(p);
-  else body=mainHtml(p);
+  else body=bkBanner()+mainHtml(p);
   app.innerHTML=`<header class="hdr${canEdit()?' adm':''}"><div class="wrap"><div class="brand">${brand}<span class="brand-name">イベント手帳</span></div><div class="hdr-r">${canEdit()?`<button class="pill-btn" data-act="${UI.view==='manage'?'toview':'tomanage'}">${UI.view==='manage'?'← 戻る':'⚙ 設定'}</button>`:''}${modeSw}</div></div></header>${pbar}<main class="wrap">${body}</main>${(UI.view==='main')?`<nav class="tabbar" aria-label="ページ切替"><button class="${UI.tab==='plan'?'on':''}" data-act="tab" data-t="plan"><span>🗓️</span>予定</button><button class="${UI.tab==='pay'?'on':''}" data-act="tab" data-t="pay"><span>💴</span>支払い</button><button class="${UI.tab==='spots'?'on':''}" data-act="tab" data-t="spots"><span>📍</span>スポット</button><button class="${UI.tab==='links'?'on':''}" data-act="tab" data-t="links"><span>🔗</span>リンク</button></nav>`:''}`;
 }
 function mainHtml(p){
@@ -1074,11 +1107,12 @@ function manageHtml(p){
   </div>
   <div class="card"><div class="card-h"><span class="card-t">公式情報の取り込み</span></div><div class="sub" style="margin-bottom:12px;line-height:1.6">hololive SUPER EXPO 2027 公式の出演者リスト（4ステージ分）を、現在のイベントにステージ予定として追加します。既に同名・同日のステージがあれば出演者のみ更新します。</div><button class="btn" data-act="hlimport">🎤 2027 ステージ出演者を取り込む</button></div>
   <div class="card"><div class="card-h"><span class="card-t">バックアップ・セキュリティ</span></div>
+    <div class="bkinfo"><span>最後のバックアップ</span><b>${bkInfo().txt}</b>${bkInfo().b.c?`<small>以降の変更 ${bkInfo().b.c}件</small>`:''}</div>
     <div class="mrow" style="margin-top:0"><button class="btn ghost" data-act="dljson">⬇ 書き出し</button><button class="btn ghost" data-act="impjson">⬆ 読み込み</button></div>
     <input type="file" id="imp-input" accept="application/json,.json" style="display:none">
     <div class="fld" style="margin-top:16px"><label>管理者PIN（空欄で解除）</label><input type="password" id="pin-new" inputmode="numeric" placeholder="数字4桁以上" autocomplete="off"></div>
     <div class="mrow" style="margin-top:0"><button class="btn ghost" data-act="savepin">PINを保存</button><button class="btn ghost" data-act="logout">管理者を終了</button></div>
-    <p class="help">データはこの端末（ブラウザ）内に保存されます。PINは編集画面を誤って開かないためのもので、データを秘匿する仕組みではありません。機種変更時は「書き出し」→「読み込み」で移行できます。</p>
+    <p class="help">データはこの端末（ブラウザ）内に保存されます。PINは編集画面を誤って開かないためのもので、データを秘匿する仕組みではありません。機種変更時は「書き出し」→「読み込み」で移行できます。書き出しは、iPhoneでは共有メニュー（ファイルに保存・iCloud Drive・AirDrop）から保存先を選べます。ホーム画面のアプリとSafariでは保存場所が別々なので、管理に使う方を決めておいてください。</p>
   </div></div>`;
 }
 
@@ -1416,6 +1450,7 @@ const A={
   edit:el=>itemModal(el.dataset.id),
   detail:el=>detailModal(el.dataset.id),
   sq:()=>{UI.sqo=!(UI.sqo||UI.q.trim()||UI.kind!=='all');if(!UI.sqo){UI.q='';UI.kind='all';}render();if(UI.sqo){const n=$('#q-input');if(n)n.focus();}},
+  bksnz:()=>{const b=bkGet();b.snz=new Date(Date.now()+3*864e5).toISOString();bkSet(b);render();},
   tools:()=>toolsModal(),
   openpref:()=>{const o=['browser','app','ask'];sset(OPEN_KEY,o[(o.indexOf(openPref())+1)%3]);toolsModal();},
   'opn-app':()=>{const u=PENDING_URL,t=PENDING_TITLE;closeModal();openInApp(u,t);},
