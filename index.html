@@ -111,6 +111,9 @@ label.brand-ic{cursor:pointer;}
 .bkbn{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1.5px solid var(--ac);border-radius:14px;padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.5;}
 .bkbn small{color:var(--tx2);}.bkbn-b{display:flex;gap:8px;}
 .bkinfo{display:flex;flex-direction:column;gap:2px;background:var(--soft);border-radius:12px;padding:10px 12px;margin:4px 0 12px;font-size:13px;}.bkinfo span,.bkinfo small{color:var(--tx2);}.bkinfo b{font-size:15px;}
+.av{width:28px;height:28px;border-radius:50%;object-fit:cover;flex-shrink:0;background:var(--soft);display:inline-block;vertical-align:middle;}
+.av.lg{width:52px;height:52px;}.av.ph{display:inline-flex;align-items:center;justify-content:center;font-size:22px;opacity:.55;}
+.fchip.cn.hasav{display:inline-flex;align-items:center;gap:7px;padding-left:5px;}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px;}
 .thumb{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;border:1px solid var(--bd);background:var(--soft);padding:0;flex-shrink:0;}
 .thumb.sm{width:56px;height:56px;}.thumb img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer;}
@@ -605,7 +608,7 @@ function downloadBlob(name,type,text){const a=document.createElement('a');a.href
 async function exportViewerHtml(){
   const wi=!!($('#exp-imgs')&&$('#exp-imgs').checked);
   const data=publishData(wi);if(ICON)data.icon=ICON;
-  if(wi){toast('画像を準備しています…');data.images=await collectImages(data.projects);}
+  if(wi){toast('画像を準備しています…');data.images=await collectImages(data.projects,Object.values(TAL));if(Object.keys(TAL).length)data.talents=TAL;}
   const clone=document.documentElement.cloneNode(true);
   clone.querySelector('#app').innerHTML='';clone.querySelector('#app').removeAttribute('style');
   clone.querySelector('#modal-root').innerHTML='';
@@ -616,7 +619,7 @@ async function exportViewerHtml(){
   downloadBlob('event-viewer.html','text/html','<!DOCTYPE html>\n'+clone.outerHTML);
   toast('閲覧用HTMLを保存しました');
 }
-async function backupText(){const images=await collectImages(S.projects);return JSON.stringify({v:1,saved:new Date().toISOString(),cur:S.cur,projects:S.projects,icon:ICON||undefined,images:Object.keys(images).length?images:undefined},null,1);}
+async function backupText(){const images=await collectImages(S.projects,Object.values(TAL));return JSON.stringify({v:1,saved:new Date().toISOString(),cur:S.cur,projects:S.projects,icon:ICON||undefined,talents:Object.keys(TAL).length?TAL:undefined,images:Object.keys(images).length?images:undefined},null,1);}
 async function exportJson(){
   const d=new Date(),pad=n=>String(n).padStart(2,'0');
   const name=`event-backup-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
@@ -645,7 +648,7 @@ function bkBanner(){
 function importJson(input){
   const f=input.files&&input.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=async()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.projects))throw 0;const cnt=pp=>`イベント${pp.length}件・予定${pp.reduce((n,x)=>n+(x.items||[]).length,0)}件・支払い${pp.reduce((n,x)=>n+(x.payments||[]).length,0)}件`;if(!confirm('【読み込むファイル】\n'+cnt(d.projects)+(d.saved?'\n保存日時：'+new Date(d.saved).toLocaleString('ja-JP'):'')+(d.images&&Object.keys(d.images).length?'\n画像：'+Object.keys(d.images).length+'枚':'')+'\n\n【現在のデータ】\n'+cnt(S.projects)+'\n\n現在のデータをファイルの内容で置き換えます。よろしいですか？\n（置き換え後も「元に戻す」で戻せます）'))return;if(d.images)await restoreImages(d.images);S=normalize(d);if(d.icon){applyAppIcon(d.icon);sset(ICON_KEY,d.icon);}save();render();}catch(e){toast('読み込めないファイルです');}input.value='';};
+  r.onload=async()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.projects))throw 0;const cnt=pp=>`イベント${pp.length}件・予定${pp.reduce((n,x)=>n+(x.items||[]).length,0)}件・支払い${pp.reduce((n,x)=>n+(x.payments||[]).length,0)}件`;if(!confirm('【読み込むファイル】\n'+cnt(d.projects)+(d.saved?'\n保存日時：'+new Date(d.saved).toLocaleString('ja-JP'):'')+(d.images&&Object.keys(d.images).length?'\n画像：'+Object.keys(d.images).length+'枚':'')+'\n\n【現在のデータ】\n'+cnt(S.projects)+'\n\n現在のデータをファイルの内容で置き換えます。よろしいですか？\n（置き換え後も「元に戻す」で戻せます）'))return;if(d.images)await restoreImages(d.images);if(d.talents&&typeof d.talents==='object'){Object.assign(TAL,d.talents);saveTal();}S=normalize(d);if(d.icon){applyAppIcon(d.icon);sset(ICON_KEY,d.icon);}save();render();}catch(e){toast('読み込めないファイルです');}input.value='';};
   r.readAsText(f);
 }
 
@@ -1124,6 +1127,7 @@ function manageHtml(p){
     <div class="mrow" style="flex-direction:column"><button class="btn" data-act="sharelink">🔗 閲覧用リンクを作る</button><button class="btn ghost" data-act="dlhtml">⬇ 閲覧用HTMLを保存（アイコン入り）</button><label class="chk-row" style="margin:0"><input type="checkbox" id="exp-imgs">画像も含める（ファイルが大きくなります。閲覧者にも画像が見えます）</label></div>
     <p class="help">閲覧用は編集ボタンや管理画面が一切ない「見るだけ」のページです。<b>HTMLを保存</b>してWebに置くと、設定したアイコンもそのまま使えます。</p>
   </div>
+  <div class="card"><div class="card-h"><span class="card-t">出演者の写真</span></div><div class="sub" style="margin-bottom:12px;line-height:1.6">出演者の名前の横に、丸い写真を表示します（登録 ${allCastAll().filter(n=>TAL[n]).length} / ${allCastAll().length}人）。写真はこの端末にだけ保存されます。<br>一括登録は、ファイル名を出演者名にしておいてください（例：白上フブキ.jpg）。</div><div class="mrow" style="margin-top:0"><label class="btn" style="cursor:pointer;text-align:center">📷 写真を一括登録<input type="file" id="tal-bulk" accept="image/*" multiple style="display:none"></label><button class="btn ghost" data-act="talall">出演者ごとに設定</button></div></div>
   <div class="card"><div class="card-h"><span class="card-t">公式情報の取り込み</span></div><div class="sub" style="margin-bottom:12px;line-height:1.6">hololive SUPER EXPO 2027 公式の出演者リスト（4ステージ分）を、現在のイベントにステージ予定として追加します。既に同名・同日のステージがあれば出演者のみ更新します。</div><button class="btn" data-act="hlimport">🎤 2027 ステージ出演者を取り込む</button></div>
   <div class="card"><div class="card-h"><span class="card-t">バックアップ・セキュリティ</span></div>
     <div class="bkinfo"><span>最後のバックアップ</span><b>${bkInfo().txt}</b>${bkInfo().b.c?`<small>以降の変更 ${bkInfo().b.c}件</small>`:''}</div>
@@ -1166,7 +1170,7 @@ function detailModal(id){
   const k=KINDS[i.kind],ed=canEdit();
   const d=i.date?dlabel(i.date):null;
   const links=i.links.map(l=>{const u=safeUrl(l.url);if(!u)return '';const t=LTYPES[ltype({url:u,type:l.type})];return `<a class="ilink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t.ic} ${esc(l.label||t.l)}</a>`;}).join('');
-  const cast=(i.cast||[]).map(n=>`<button class="fchip cn" data-act="talent" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+  const cast=(i.cast||[]).map(n=>castChip(n)).join('');
   const row=(l,v)=>`<div class="drow"><div class="dl">${l}</div><div class="dv">${v}</div></div>`;
   openModal(`<h3>${k.ic} ${esc(i.title)}</h3>
    ${row('日時',(d?d.md+' '+d.dow:'日程未定')+(i.time?' '+esc(i.time)+'〜':' <span class="mut">時間未定</span>'))}
@@ -1179,7 +1183,7 @@ function detailModal(id){
 }
 function talentModal(n,back){
   const p=P(),list=sortItems(p.items.filter(i=>(i.cast||[]).includes(n)));
-  openModal(`<h3>🎤 ${esc(n)}</h3><div class="mut" style="margin-bottom:10px">${list.length}件のステージ・予定に出演</div>
+  openModal(`<h3 style="display:flex;align-items:center;gap:10px">${avHtml(n,true)}<span>🎤 ${esc(n)}</span></h3><div class="mut" style="margin-bottom:10px">${list.length}件のステージ・予定に出演</div>
    ${list.map(i=>{const d=i.date?dlabel(i.date):null;return `<button class="trow" data-act="detail" data-id="${i.id}"><span class="trd">${d?d.md+'<small>'+d.dow+'</small>':'未定'}</span><span class="trt">${esc(i.title)}${i.time?`<small>${esc(i.time)}</small>`:''}${i.venue?`<small>📍${esc(i.venue)}</small>`:''}</span></button>`;}).join('')||'<div class="empty">出演予定なし</div>'}
    <div class="mrow" style="margin-top:14px"><button class="btn ghost" data-act="roster">出演者一覧へ</button><button class="btn" data-act="closemodal">閉じる</button></div>`);
 }
@@ -1187,8 +1191,8 @@ function rosterModal(){
   const p=P(),cnt={};p.items.forEach(i=>(i.cast||[]).forEach(n=>{cnt[n]=(cnt[n]||0)+1;}));
   const names=allCast(p);
   openModal(`<h3>🎤 出演者から探す</h3><div class="srch" style="margin-bottom:10px"><input type="search" id="r-q" placeholder="名前を入力" autocomplete="off"></div>
-   <div class="castwrap" id="r-list">${names.map(n=>`<button class="fchip cn" data-act="talent" data-n="${esc(n)}" data-s="${esc(n.toLowerCase())}">${esc(n)}<small> ${cnt[n]}</small></button>`).join('')}</div>
-   <div class="mrow" style="margin-top:14px"><button class="btn" data-act="closemodal">閉じる</button></div>`);
+   <div class="castwrap" id="r-list">${names.map(n=>castChip(n,`<small> ${cnt[n]}</small>`)).join('')}</div>
+   <div class="mrow" style="margin-top:14px">${canEdit()?'<button class="btn ghost" data-act="talall">📷 写真を設定</button>':''}<button class="btn" data-act="closemodal">閉じる</button></div>`);
 }
 
 /* ===== 画像（スクリーンショット等）：端末内 IndexedDB に保存 ===== */
@@ -1209,7 +1213,7 @@ async function imgUrl(id){
 function hydrateImgs(root){
   (root||document).querySelectorAll('img[data-img]:not([src])').forEach(async el=>{
     const u=await imgUrl(el.dataset.img);
-    if(u)el.src=u;else{const t=el.closest('.thumb');if(t)t.classList.add('miss');}
+    if(u)el.src=u;else if(el.classList.contains('av'))el.remove();else{const t=el.closest('.thumb');if(t)t.classList.add('miss');}
   });
 }
 function resizeImage(file){return new Promise((res,rej)=>{
@@ -1248,9 +1252,9 @@ async function galDraw(){
 }
 function blobToDataUrl(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b);});}
 function projImgIds(projects){const set=new Set();projects.forEach(p=>[p.items,p.payments,p.spots].forEach(a=>(a||[]).forEach(x=>(x.imgs||[]).forEach(id=>set.add(id)))));return [...set];}
-async function collectImages(projects){
+async function collectImages(projects,extra){
   const out={};
-  for(const id of projImgIds(projects)){
+  for(const id of projImgIds(projects).concat(extra||[])){
     try{if(PUBIMG[id]){out[id]=PUBIMG[id];continue;}const b=await imgGet(id);if(b)out[id]=await blobToDataUrl(b);}catch(e){}
   }
   return out;
@@ -1266,9 +1270,60 @@ async function gcImgs(){
     if(!window.indexedDB)return;
     if($('#modal-root').innerHTML){setTimeout(gcImgs,30000);return;}
     const keys=await imgKeys();if(!keys.length)return;
-    const hay=JSON.stringify(S.projects)+(sget(HIST_KEY)||'');
+    const hay=JSON.stringify(S.projects)+(sget(HIST_KEY)||'')+(sget(TAL_KEY)||'');
     for(const k of keys){if(!hay.includes(k))await imgDel(k);}
   }catch(e){}
+}
+
+/* ===== 出演者の写真（アイコン）：端末内のみ ===== */
+const TAL_KEY='evt_planner_tal_v1';
+let TAL={},TAL_TARGET='';
+function loadTal(){try{const o=JSON.parse(sget(TAL_KEY)||'{}');TAL=o&&typeof o==='object'?o:{};}catch(e){TAL={};}}
+function saveTal(){sset(TAL_KEY,JSON.stringify(TAL));}
+function allCastAll(){const c=new Set();S.projects.forEach(p=>p.items.forEach(i=>(i.cast||[]).forEach(n=>c.add(n))));return [...c].sort((a,b)=>a.localeCompare(b,'ja'));}
+const nkey=t=>String(t).normalize('NFKC').replace(/[\s　・･_\-－ー.]/g,'').toLowerCase();
+function avHtml(n,lg){return TAL[n]?`<img class="av${lg?' lg':''}" data-img="${TAL[n]}" alt="">`:'';}
+function castChip(n,extra){return `<button class="fchip cn${TAL[n]?' hasav':''}" data-act="talent" data-n="${esc(n)}" data-s="${esc(n.toLowerCase())}">${avHtml(n)}${esc(n)}${extra||''}</button>`;}
+function cropSquare(file,size){return new Promise((res,rej)=>{
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);
+    const sx=(w-m)/2,sy=h>w?(h-m)*0.15:(h-m)/2;
+    const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,size,size);x.drawImage(im,sx,sy,m,m,0,0,size,size);
+    URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/jpeg',0.85);};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('load'));};im.src=url;});}
+async function talSet(name,file){
+  const b=await cropSquare(file,192),id='tal_'+uid();
+  await imgPut(id,b);const old=TAL[name];TAL[name]=id;saveTal();
+  if(old){delete IMGURL[old];try{await imgDel(old);}catch(e){}}
+}
+async function talBulk(inp){
+  const files=[...inp.files];inp.value='';if(!files.length)return;
+  if(!window.indexedDB){toast('この環境では画像を保存できません');return;}
+  const names=allCastAll();Object.keys(TAL).forEach(n=>{if(!names.includes(n))names.push(n);});
+  const keyed=names.map(n=>({n,k:nkey(n)})).filter(x=>x.k).sort((a,b)=>b.k.length-a.k.length);
+  const ok=[],ng=[];toast('写真を登録しています…');
+  for(const f of files){
+    const base=nkey(f.name.replace(/\.[^.]+$/,''));
+    const hit=keyed.find(x=>x.k===base)||keyed.find(x=>base.includes(x.k));
+    if(!hit){ng.push(f.name);continue;}
+    try{await talSet(hit.n,f);ok.push(hit.n);}catch(e){ng.push(f.name);}
+  }
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  openModal(`<h3>📷 写真の一括登録</h3><div style="margin-bottom:8px"><b>${ok.length}人</b>の写真を登録しました。</div>${ng.length?`<div class="mut" style="margin:8px 0 4px">名前が一致しなかったファイル（${ng.length}件）</div><div class="castwrap">${ng.map(n=>`<span class="fchip">${esc(n)}</span>`).join('')}</div><div class="mut" style="margin-top:8px;font-size:12px">ファイル名を出演者名に直して、もう一度選ぶか、「出演者ごとに設定」から1人ずつ登録してください。</div>`:''}<div class="mrow" style="margin-top:14px"><button class="btn ghost" data-act="talall">出演者ごとに確認</button><button class="btn" data-act="closemodal">閉じる</button></div>`);
+  render();
+}
+async function talOne(inp){
+  const f=inp.files[0];inp.value='';if(!f||!TAL_TARGET)return;
+  try{await talSet(TAL_TARGET,f);toast('写真を設定しました');}catch(e){toast('画像を読み込めませんでした');}
+  talModal();render();
+}
+function talModal(){
+  const names=allCastAll();
+  openModal(`<h3>📷 出演者の写真</h3><div class="mut" style="margin-bottom:10px">登録済み ${names.filter(n=>TAL[n]).length} / ${names.length}人　※写真はこの端末にだけ保存されます</div>
+   <input type="file" id="tal-one" accept="image/*" style="display:none">
+   <div class="srch" style="margin-bottom:8px"><input type="search" id="t-q" placeholder="名前で絞り込み" autocomplete="off"></div>
+   <div id="t-list">${names.map(n=>`<div class="trow" data-s="${esc(n.toLowerCase())}" style="cursor:default"><span class="trd" style="min-width:48px">${TAL[n]?avHtml(n,true):'<span class="av lg ph">👤</span>'}</span><span class="trt" style="flex:1">${esc(n)}</span><button class="btn sm ghost" data-act="talset" data-n="${esc(n)}">${TAL[n]?'変更':'設定'}</button>${TAL[n]?`<button class="btn sm ghost" data-act="talrm" data-n="${esc(n)}" aria-label="写真を外す">×</button>`:''}</div>`).join('')||'<div class="empty">出演者が登録されていません</div>'}</div>
+   <div class="mrow" style="margin-top:14px"><button class="btn" data-act="closemodal">閉じる</button></div>`);
 }
 function itemModal(id){
   const i=id?P().items.find(x=>x.id===id):{title:'',kind:'event',status:'before',date:'',time:'',venue:'',price:0,paid:0,links:[],note:'',cast:[]};
@@ -1550,6 +1605,9 @@ const A={
   savehero:()=>{const r=document.querySelector('input[name=hero]:checked');if(r){setHeroPref(P(),r.value);toast('この端末の表示を変更しました');}closeModal();render();},
   edit:el=>itemModal(el.dataset.id),
   detail:el=>detailModal(el.dataset.id),
+  talall:()=>talModal(),
+  talset:el=>{TAL_TARGET=el.dataset.n;const i=$('#tal-one');if(i)i.click();},
+  talrm:async el=>{const n=el.dataset.n,id=TAL[n];delete TAL[n];saveTal();if(id){delete IMGURL[id];try{await imgDel(id);}catch(e){}}talModal();render();},
   gal:el=>openGallery(el.dataset.g.split(','),Number(el.dataset.i)||0),
   galprev:()=>galStep(-1),galnext:()=>galStep(1),
   galzoom:el=>el.classList.toggle('zoom'),
@@ -1608,12 +1666,15 @@ function qApply(t){UI.q=t.value;const l=$('#plan-list');if(l)l.innerHTML=planLis
 document.addEventListener('compositionend',e=>{if(e.target.id==='q-input')qApply(e.target);});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='q-input'){if(e.isComposing)return;qApply(t);}
+  else if(t.id==='t-q'){const v=t.value.trim().toLowerCase();document.querySelectorAll('#t-list .trow').forEach(b=>{b.style.display=(!v||b.dataset.s.includes(v))?'':'none';});}
   else if(t.id==='r-q'){const v=t.value.trim().toLowerCase();document.querySelectorAll('#r-list .cn').forEach(b=>{b.style.display=(!v||b.dataset.s.includes(v))?'':'none';});}});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='app-icon-input')return handleIconFile(t);
   if(t.id==='imp-input')return importJson(t);
   if(t.id==='img-input')return addImgs(t);
+  if(t.id==='tal-bulk')return talBulk(t);
+  if(t.id==='tal-one')return talOne(t);
   if(t.name==='scope'){UI.scope=t.value;return;}
   if(t.id==='imp-file'){const f=t.files&&t.files[0];t.value='';impRunImage(f);return;}
   if(t.id==='near-r'){UI.radius=Number(t.value)||500;if(UI.nearCat)runNear(UI.nearCat);else render();return;}
@@ -1631,13 +1692,13 @@ document.addEventListener('keydown',e=>{
   const savedIcon=sget(ICON_KEY);
   try{
     if(pub){
-      const d=JSON.parse(pub);MODE='locked';S=normalize(d);if(d.images)Object.assign(PUBIMG,d.images);
+      const d=JSON.parse(pub);MODE='locked';S=normalize(d);if(d.images)Object.assign(PUBIMG,d.images);if(d.talents&&typeof d.talents==='object')TAL=d.talents;
       if(d.icon){EMBEDDED_ICON=true;applyAppIcon(d.icon);}
     }else if(location.hash.indexOf('#d=')===0){
       MODE='locked';S=normalize(await unpack(location.hash.slice(3)));
       if(savedIcon)applyAppIcon(savedIcon);
     }else{
-      loadLocal();hinit();
+      loadLocal();hinit();loadTal();
       if(savedIcon)applyAppIcon(savedIcon);
       try{if(sessionStorage.getItem(SS_ADMIN)==='1')UI.admin=true;}catch(e){}
     }
