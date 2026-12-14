@@ -144,9 +144,11 @@ label.brand-ic{cursor:pointer;}
 @media(max-width:600px){.tt-scroll{margin:0 -18px;border-radius:0;border-left:0;border-right:0;}.ttd{min-width:0;}}
 .tt-sh{position:absolute;left:0;right:0;background:rgba(120,120,120,.12);z-index:1;pointer-events:none;}
 .tt-oc{position:absolute;left:0;right:0;border-top:2px solid var(--ac);z-index:2;pointer-events:none;}.tt-oc span{position:absolute;right:4px;top:-17px;font-size:10px;font-weight:800;color:var(--ac);background:var(--card);padding:0 4px;border-radius:5px;}
-.ttb{position:absolute;left:3px;right:3px;z-index:3;text-align:left;overflow:hidden;border:none;border-left:4px solid var(--c);border-radius:9px;background:color-mix(in srgb,var(--c) 20%,var(--card));color:var(--tx);padding:4px 6px;display:flex;flex-direction:column;gap:2px;font-family:inherit;}
+.ttb{position:absolute;left:3px;right:3px;z-index:3;text-align:left;overflow:hidden;border:none;border-left:4px solid var(--c);border-radius:9px;background:color-mix(in srgb,var(--c) 20%,var(--card));color:var(--tx);padding:3px 6px;display:flex;flex-direction:column;gap:1px;font-family:inherit;}
 .tt-cols>.ttb{left:3px;right:3px;}
 .ttb-t{font-size:10.5px;font-weight:800;opacity:.8;line-height:1.2;white-space:nowrap;}.ttb-n{font-size:12.5px;font-weight:700;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:normal;overflow-wrap:anywhere;}
+.ttb-tr{display:flex;justify-content:space-between;align-items:center;}.ttb-avr{display:flex;flex-shrink:0;}
+.ttb-avr .av{width:18px;height:18px;margin-left:-7px;border:1.5px solid var(--card);}.ttb-avr .av:first-child{margin-left:0;}
 .ttb-a{margin-top:auto;align-self:flex-end;display:flex;padding-left:6px;}.ttb-a .av{width:20px;height:20px;margin-left:-6px;border:1.5px solid var(--card);}
 .ttb.pick{box-shadow:0 0 0 2px #e0457b inset;}.ttb.clash{box-shadow:0 0 0 2.5px #d32f2f inset;background:color-mix(in srgb,#d32f2f 18%,var(--card));}.ttb.dim{opacity:.22;}
 .tb{display:flex;gap:8px;align-items:center;margin:0 0 12px;}.tb .vsw{flex:1;margin:0;}
@@ -1372,7 +1374,7 @@ function hasTT(p){return p.items.some(i=>i.lane&&i.date&&i.time);}
 function lanesOf(p){const l=((p.tt&&p.tt.lanes)||[]).slice();p.items.forEach(i=>{if(i.lane&&i.lane!=='*'&&!l.includes(i.lane))l.push(i.lane);});return l;}
 function laneCol(p,n){return LANE_COL[n]||LANE_PAL[Math.max(0,lanesOf(p).indexOf(n))%LANE_PAL.length];}
 function ttHtml(p){
-  const PX=2.8,tt=p.tt||{},open=tt.open||'09:00',close=tt.close||'19:00';
+  const PX=3,tt=p.tt||{},open=tt.open||'09:00',close=tt.close||'19:00';
   const all=p.items.filter(i=>i.lane&&i.date&&i.time&&i.status!=='cancel');
   const dates=[...new Set(all.map(i=>i.date))].sort();
   if(!dates.length)return '<div class="empty">時間つきの企画がありません</div>';
@@ -1388,8 +1390,13 @@ function ttHtml(p){
     const s=t2m(i.time),e=endOf(i),wide=i.lane==='*',c=wide?'#e0a800':laneCol(p,i.lane);
     const dim=(UI.q.trim()&&!hitQ(i))||(UI.tstar&&!isStar(i.id));
     const hh=Math.max(28,(e-s)*PX-2);
-    const avs=hh>=68?(i.cast||[]).filter(n=>TAL[n]).slice(0,4).map(n=>avHtml(n)).join(''):'';
-    return `<button class="ttb${isStar(i.id)?' pick':''}${ov.has(i.id)?' clash':''}${dim?' dim':''}" data-act="detail" data-id="${i.id}" style="top:${(s-lo)*PX}px;height:${hh}px;--c:${c}"><span class="ttb-t">${m2t(s)}${i.end?'–'+m2t(e):''}${isStar(i.id)?' <b class="heart">♥</b>':''}</span><span class="ttb-n">${esc(i.title)}</span>${avs?`<span class="ttb-a">${avs}</span>`:''}</button>`;
+    const pics=(i.cast||[]).filter(n=>TAL[n]);
+    const tall=hh>=68;
+    const avs=pics.length&&tall?`<span class="ttb-a">${pics.slice(0,4).map(n=>avHtml(n)).join('')}</span>`:'';
+    const side=pics.length&&!tall;
+    const hrt=isStar(i.id)?' <b class="heart">♥</b>':'';
+    const trow=side?`<span class="ttb-t ttb-tr"><span>${m2t(s)}${hrt}</span><span class="ttb-avr">${pics.slice(0,3).map(n=>avHtml(n)).join('')}</span></span>`:`<span class="ttb-t">${m2t(s)}${i.end?'–'+m2t(e):''}${hrt}</span>`;
+    return `<button class="ttb${isStar(i.id)?' pick':''}${ov.has(i.id)?' clash':''}${dim?' dim':''}" data-act="detail" data-id="${i.id}" style="top:${(s-lo)*PX}px;height:${hh}px;--c:${c}">${trow}<span class="ttb-n">${esc(i.title)}</span>${avs}</button>`;
   };
   const labels=[];for(let m=lo;m<=hi;m+=30)labels.push(`<span style="top:${(m-lo)*PX}px">${m2t(m)}</span>`);
   const d0=dates.indexOf(UI.td);
