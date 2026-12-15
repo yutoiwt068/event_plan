@@ -142,6 +142,12 @@ label.brand-ic{cursor:pointer;}
 .tt-scroll.fit{overflow:visible;max-height:none;min-height:0;}.tt-scroll.fit .tt-in{min-width:0;}
 .tt-scroll.fit .tt-h{top:var(--hdrh,56px);}
 @media(max-width:600px){.tt-scroll{margin:0 -18px;border-radius:0;border-left:0;border-right:0;}.ttd{min-width:0;}}
+.tt-past{position:absolute;left:0;right:0;z-index:5;pointer-events:none;background:color-mix(in srgb,var(--card) 60%,transparent);}
+.tt-now{position:absolute;left:0;right:0;z-index:6;border-top:2px solid #e53935;pointer-events:none;}
+.tt-now::before{content:'';position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:#e53935;}
+.tt-now span{position:absolute;right:4px;top:-10px;background:#e53935;color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:99px;}
+.tt-jump{position:fixed;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:25;display:none;background:#e53935;color:#fff;border:none;border-radius:99px;padding:11px 18px;font-weight:800;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.35);}.tt-jump.show{display:block;}
+.tt-fake{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:12.5px;margin:0 0 8px;line-height:1.6;}
 .tt-sh{position:absolute;left:0;right:0;background:rgba(120,120,120,.12);z-index:1;pointer-events:none;}
 .tt-oc{position:absolute;left:0;right:0;border-top:2px solid var(--ac);z-index:2;pointer-events:none;}.tt-oc span{position:absolute;right:4px;top:-17px;font-size:10px;font-weight:800;color:var(--ac);background:var(--card);padding:0 4px;border-radius:5px;}
 .ttb{position:absolute;left:3px;right:3px;z-index:3;text-align:left;overflow:hidden;border:none;border-left:4px solid var(--c);border-radius:9px;background:color-mix(in srgb,var(--c) 20%,var(--card));color:var(--tx);padding:3px 6px;display:flex;flex-direction:column;gap:1px;font-family:inherit;}
@@ -720,6 +726,7 @@ function render(){
   else body=bkBanner()+mainHtml(p);
   app.innerHTML=`<header class="hdr${canEdit()?' adm':''}"><div class="wrap"><div class="brand">${brand}<span class="brand-name">イベント手帳</span></div><div class="hdr-r">${canEdit()?`<button class="pill-btn" data-act="${UI.view==='manage'?'toview':'tomanage'}">${UI.view==='manage'?'← 戻る':'⚙ 設定'}</button>`:''}${modeSw}</div></div></header>${pbar}<main class="wrap">${body}</main>${(UI.view==='main')?`<nav class="tabbar" aria-label="ページ切替"><button class="${UI.tab==='plan'?'on':''}" data-act="tab" data-t="plan"><span>🗓️</span>予定</button><button class="${UI.tab==='pay'?'on':''}" data-act="tab" data-t="pay"><span>💴</span>支払い</button><button class="${UI.tab==='spots'?'on':''}" data-act="tab" data-t="spots"><span>📍</span>スポット</button><button class="${UI.tab==='links'?'on':''}" data-act="tab" data-t="links"><span>🔗</span>リンク</button></nav>`:''}`;
   hydrateImgs(app);
+  ttAfterRender();
   try{const h=document.querySelector('.hdr');if(h)document.documentElement.style.setProperty('--hdrh',Math.max(0,h.offsetHeight-1)+'px');}catch(e){}
 }
 function mainHtml(p){
@@ -1159,6 +1166,8 @@ function manageHtml(p){
   <div class="card"><div class="card-h"><span class="card-t">EXPO 時間割（展示会）</span></div><div class="sub" style="margin-bottom:12px;line-height:1.6">公式の「EXPO STAGE＆モニタリングトーク」（YouTube／STAGE 1／STAGE 2・3日分・50件）を取り込みます。企画は「⏱ 時間割」で見られます。企画に「♥ 行きたい」を付けると、予定リストにも表示されます。</div><div class="mrow" style="margin-top:0"><button class="btn" data-act="expoimport">🏛️ EXPOの時間割を取り込む</button></div>
   <div class="two" style="margin-top:12px"><div class="fld"><label>開場</label><input type="time" id="tt-open" value="${esc((p.tt&&p.tt.open)||'09:00')}"></div><div class="fld"><label>閉場</label><input type="time" id="tt-close" value="${esc((p.tt&&p.tt.close)||'19:00')}"></div></div>
   <div class="fld"><label>枠（カンマ区切り・表示順）</label><input type="text" id="tt-lanes" value="${esc(lanesOf(p).join(', '))}" placeholder="YouTube, STAGE 1, STAGE 2"></div>
+  <div class="fld"><label>動作確認用：「いま」を仮の日時にする（本番では使いません）</label><input type="datetime-local" id="tt-fake" value="${NOW_OFF?esc(ymdOf(nowDate())+'T'+String(nowDate().getHours()).padStart(2,'0')+':'+String(nowDate().getMinutes()).padStart(2,'0')):'2027-03-12T13:00'}"></div>
+  <div class="mrow" style="margin-top:0"><button class="btn ghost" data-act="fakeset">この日時を「いま」にする</button><button class="btn ghost" data-act="fakeclr">解除</button></div>
   <div class="mrow"><button class="btn ghost" data-act="savett">設定を保存</button><button class="btn ghost" data-act="expodel">枠つきの企画を全削除</button></div></div>
   <div class="card"><div class="card-h"><span class="card-t">出演者の写真</span></div><div class="sub" style="margin-bottom:12px;line-height:1.6">出演者の名前の横に、丸い写真を表示します（登録 ${allCastAll().filter(n=>TAL[n]).length} / ${allCastAll().length}人）。写真はこの端末にだけ保存されます。<br>一括登録は、ファイル名を出演者名にしておいてください（例：白上フブキ.jpg）。</div><div class="mrow" style="margin-top:0"><label class="btn" style="cursor:pointer;text-align:center">📷 写真を一括登録<input type="file" id="tal-bulk" accept="image/*" multiple style="display:none"></label><button class="btn ghost" data-act="talall">出演者ごとに設定</button></div></div>
   <div class="card"><div class="card-h"><span class="card-t">公式情報の取り込み</span></div><div class="sub" style="margin-bottom:12px;line-height:1.6">hololive SUPER EXPO 2027 公式の出演者リスト（4ステージ分）を、現在のイベントにステージ予定として追加します。既に同名・同日のステージがあれば出演者のみ更新します。</div><button class="btn" data-act="hlimport">🎤 2027 ステージ出演者を取り込む</button></div>
@@ -1373,12 +1382,62 @@ const LANE_PAL=['#1D9E75','#7F77DD','#D85A30','#378ADD','#D4537E','#EF9F27'];
 function hasTT(p){return p.items.some(i=>i.lane&&i.date&&i.time);}
 function lanesOf(p){const l=((p.tt&&p.tt.lanes)||[]).slice();p.items.forEach(i=>{if(i.lane&&i.lane!=='*'&&!l.includes(i.lane))l.push(i.lane);});return l;}
 function laneCol(p,n){return LANE_COL[n]||LANE_PAL[Math.max(0,lanesOf(p).indexOf(n))%LANE_PAL.length];}
+
+/* ===== 現在時刻の線（時間割） ===== */
+const NOWOFF_KEY='evt_planner_nowoff_v1';let NOW_OFF=0;
+function loadNowOff(){try{NOW_OFF=Number(sget(NOWOFF_KEY))||0;}catch(e){NOW_OFF=0;}}
+const nowDate=()=>new Date(Date.now()+NOW_OFF);
+const ymdOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function ttScrollNow(smooth){
+  const ln=$('.tt-now');if(!ln)return;
+  const sc=$('.tt-scroll'),beh=smooth?'smooth':'auto';
+  const hdr=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdrh'))||56;
+  if(sc&&!sc.classList.contains('fit')){
+    sc.scrollTo({top:Math.max(0,sc.scrollTop+ln.getBoundingClientRect().top-sc.getBoundingClientRect().top-sc.clientHeight*0.33),behavior:beh});
+    window.scrollTo({top:Math.max(0,window.scrollY+sc.getBoundingClientRect().top-hdr-8),behavior:beh});
+  }else{
+    const r=ln.getBoundingClientRect();
+    window.scrollTo({top:Math.max(0,window.scrollY+r.top-Math.max(hdr+90,window.innerHeight*0.33)),behavior:beh});
+  }
+}
+function ttJumpVis(){
+  const b=$('.tt-jump'),ln=$('.tt-now');if(!b||!ln)return;
+  const hdr=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdrh'))||56;
+  const r=ln.getBoundingClientRect(),sc=$('.tt-scroll'),sr=sc&&!sc.classList.contains('fit')?sc.getBoundingClientRect():null;
+  const top=Math.max(hdr+50,sr?sr.top+40:0),bot=Math.min(window.innerHeight-70,sr?sr.bottom:9999);
+  const vis=r.top>=top&&r.top<=bot;
+  b.classList.toggle('show',!vis);b.textContent=r.top<top?'↑ 今へ':'↓ 今へ';
+}
+function ttAfterRender(){
+  try{
+    if(UI.pv!=='tt')return;
+    const k=(P()?P().id:'')+'|'+UI.td;
+    if($('.tt-now')&&UI.ttScrolled!==k){UI.ttScrolled=k;requestAnimationFrame(()=>{ttScrollNow(false);ttJumpVis();});}
+    ttJumpVis();
+  }catch(e){}
+}
+function ttTick(){
+  try{
+    if(document.hidden||UI.pv!=='tt')return;
+    const cols=$('.tt-cols');if(!cols)return;
+    const lo=+cols.dataset.lo,hi=+cols.dataset.hi,px=+cols.dataset.px;
+    const nd=nowDate(),nowM=nd.getHours()*60+nd.getMinutes(),isToday=UI.td===ymdOf(nd);
+    const wantLine=isToday&&nowM>=lo&&nowM<=hi,wantPast=isToday&&nowM>lo;
+    const ln=$('.tt-now'),pa=$('.tt-past');
+    if(!!ln!==wantLine||!!pa!==wantPast){if(!$('#modal-root').innerHTML&&!$('#viewer'))render();return;}
+    if(ln){ln.style.top=(nowM-lo)*px+'px';ln.firstElementChild.textContent='いま '+m2t(nowM);}
+    if(pa)pa.style.height=Math.min((hi-lo)*px,(nowM-lo)*px)+'px';
+    ttJumpVis();
+  }catch(e){}
+}
+setInterval(ttTick,30000);
+document.addEventListener('scroll',ttJumpVis,true);window.addEventListener('resize',ttJumpVis);
 function ttHtml(p){
   const PX=3,tt=p.tt||{},open=tt.open||'09:00',close=tt.close||'19:00';
   const all=p.items.filter(i=>i.lane&&i.date&&i.time&&i.status!=='cancel');
   const dates=[...new Set(all.map(i=>i.date))].sort();
   if(!dates.length)return '<div class="empty">時間つきの企画がありません</div>';
-  if(!dates.includes(UI.td)){const t=todayStr();UI.td=dates.find(d=>d>=t)||dates[0];}
+  if(!dates.includes(UI.td)){const t=ymdOf(nowDate());UI.td=dates.find(d=>d>=t)||dates[0];}
   const day=all.filter(i=>i.date===UI.td);
   const endOf=i=>i.end&&t2m(i.end)>t2m(i.time)?t2m(i.end):t2m(i.time)+30;
   const st=day.filter(i=>isStar(i.id)).sort((a,b)=>t2m(a.time)-t2m(b.time)||endOf(a)-endOf(b));
@@ -1386,6 +1445,8 @@ function ttHtml(p){
   const lo=Math.floor(Math.min(t2m(open),...day.map(i=>t2m(i.time)))/30)*30;
   const hi=Math.ceil(Math.max(t2m(close),...day.map(endOf))/30)*30;
   const H=(hi-lo)*PX,lanes=lanesOf(p).filter(n=>all.some(i=>i.lane===n));
+  const nd=nowDate(),isToday=UI.td===ymdOf(nd),nowM=nd.getHours()*60+nd.getMinutes();
+  const showNow=isToday&&nowM>=lo&&nowM<=hi,pastH=isToday?Math.min(H,Math.max(0,(nowM-lo)*PX)):0;
   const blk=i=>{
     const s=t2m(i.time),e=endOf(i),wide=i.lane==='*',c=wide?'#e0a800':laneCol(p,i.lane);
     const dim=(UI.q.trim()&&!hitQ(i))||(UI.tstar&&!isStar(i.id));
@@ -1404,16 +1465,19 @@ function ttHtml(p){
   const shadeTop=(t2m(open)-lo)*PX,shadeBot=(hi-t2m(close))*PX;
   return `<div class="ttd-row">${tabs}</div>
    <div class="tt-sub"><span>開場 ${esc(open)}／閉場 ${esc(close)}</span><button class="chip${UI.tstar?' on':''}" data-act="tstar">♥ だけ見る</button></div>
+   ${NOW_OFF?`<div class="tt-fake">🕒 動作確認用に、「いま」を ${esc(nd.getMonth()+1+'/'+nd.getDate()+' '+m2t(nowM))} として表示中 <button class="lnk" data-act="fakeclr">解除</button></div>`:''}
    ${ov.size?`<div class="tt-warn">⚠ ♥を付けた企画に、時間が重なるものが ${ov.size}件 あります（赤い枠）</div>`:''}
    <div class="tt-scroll${lanes.length<=3?' fit':''}"><div class="tt-in" style="--n:${lanes.length}">
     <div class="tt-h"><div class="tt-corner"></div>${lanes.map(n=>`<div class="tt-lh" style="--c:${laneCol(p,n)}">${esc(n)}</div>`).join('')}</div>
     <div class="tt-b" style="height:${H}px"><div class="tt-ax">${labels.join('')}</div>
-     <div class="tt-cols" style="background-size:100% ${30*PX}px">
+     <div class="tt-cols" data-lo="${lo}" data-hi="${hi}" data-px="${PX}" style="background-size:100% ${30*PX}px">
       ${shadeTop>0?`<div class="tt-sh" style="top:0;height:${shadeTop}px"></div>`:''}${shadeBot>0?`<div class="tt-sh" style="bottom:0;height:${shadeBot}px"></div>`:''}
+      ${pastH>0?`<div class="tt-past" style="top:0;height:${pastH}px"></div>`:''}${showNow?`<div class="tt-now" style="top:${(nowM-lo)*PX}px"><span>いま ${m2t(nowM)}</span></div>`:''}
       <div class="tt-oc" style="top:${shadeTop}px"><span>開場 ${esc(open)}</span></div><div class="tt-oc" style="top:${(t2m(close)-lo)*PX}px"><span>閉場 ${esc(close)}</span></div>
       ${lanes.map(n=>`<div class="tt-col">${day.filter(i=>i.lane===n).map(blk).join('')}</div>`).join('')}
       ${day.filter(i=>i.lane==='*').map(blk).join('')}
      </div></div></div></div>
+   ${showNow?'<button class="tt-jump" data-act="ttnow">今へ</button>':''}
    <div class="mut" style="font-size:12px;margin-top:8px;line-height:1.6">企画をタップすると詳細が開き、「♡ 行きたいに追加」を付けられます。♥は端末ごとの記録で、予定リストやカレンダーにも反映されます。${/モニタリングトーク/.test(day.map(i=>i.note).join())?'<br>STAGE 1・2の企画は、公式でいう「モニタリングトーク」です。':''}</div>`;
 }
 function planListHtml(p){
@@ -1729,7 +1793,10 @@ const A={
   savehero:()=>{const r=document.querySelector('input[name=hero]:checked');if(r){setHeroPref(P(),r.value);toast('この端末の表示を変更しました');}closeModal();render();},
   edit:el=>itemModal(el.dataset.id),
   detail:el=>detailModal(el.dataset.id),
-  tdate:el=>{UI.td=el.dataset.d;render();},
+  tdate:el=>{UI.td=el.dataset.d;UI.ttScrolled='';render();},
+  ttnow:()=>ttScrollNow(true),
+  fakeset:()=>{const v=$('#tt-fake').value;if(!v){toast('日時を入力してください');return;}const t=new Date(v).getTime();if(isNaN(t)){toast('日時を読み取れませんでした');return;}NOW_OFF=t-Date.now();sset(NOWOFF_KEY,String(NOW_OFF));UI.ttScrolled='';UI.td='';render();toast('「いま」を仮の日時にしました');},
+  fakeclr:()=>{NOW_OFF=0;sset(NOWOFF_KEY,'0');UI.ttScrolled='';UI.td='';render();toast('仮の日時を解除しました');},
   tstar:()=>{UI.tstar=!UI.tstar;render();},
   star:el=>{const id=el.dataset.id;setStar(id,!isStar(id));detailModal(id);render();},
   expoimport:()=>{if(confirm('公式のEXPO STAGE＆モニタリングトーク（DAY1〜3・全50件）を、現在のイベントの時間割として取り込みます。よろしいですか？'))expoImport();},
@@ -1749,7 +1816,7 @@ const A={
   'opn-app':()=>{const u=PENDING_URL,t=PENDING_TITLE;closeModal();openInApp(u,t);},
   'opn-br':()=>{const u=PENDING_URL;closeModal();openExternal(u);},
   vwclose:()=>closeViewer(),
-  pview:el=>{UI.pv=el.dataset.v;render();},
+  pview:el=>{UI.pv=el.dataset.v;UI.ttScrolled='';render();},
   cmon:el=>{const [y,m]=UI.cm.split('-').map(Number),d=new Date(y,m-1+Number(el.dataset.d),1);UI.cm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');UI.cd='';render();},
   ctoday:()=>{UI.cm=todayStr().slice(0,7);UI.cd='';render();},
   cday:el=>{UI.cd=UI.cd===el.dataset.d?'':el.dataset.d;render();},
@@ -1833,7 +1900,7 @@ document.addEventListener('keydown',e=>{
       try{if(sessionStorage.getItem(SS_ADMIN)==='1')UI.admin=true;}catch(e){}
     }
   }catch(e){console.error(e);MODE='local';loadLocal();hinit();}
-  loadStar();
+  loadStar();loadNowOff();
   render();
   if(MODE==='local')setTimeout(gcImgs,8000);
 })();
