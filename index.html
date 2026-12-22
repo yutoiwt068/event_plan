@@ -256,7 +256,7 @@ button.chip{cursor:pointer;min-height:26px;}
 .link-go{color:var(--tx3);font-size:18px;flex-shrink:0;}
 
 /* tabbar */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--bd);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--bd);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));}
 .tabbar button{border:none;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;font-size:12px;font-weight:700;color:var(--tx3);min-height:56px;}
 .tabbar button span{font-size:22px;line-height:1.1;}
 .tabbar button.on{color:var(--ac-ink);background:var(--ac-soft);}
@@ -356,7 +356,8 @@ details.raw summary{font-size:13px;font-weight:700;color:var(--tx2);cursor:point
   .col{display:block;}
   .panel{display:none;}
   #p-links{display:block;}
-  .layout:not([data-tab=pay]):not([data-tab=spots]) #p-plan{display:block;}
+  .layout:not([data-tab=pay]):not([data-tab=spots]):not([data-tab=pack]) #p-plan{display:block;}
+  .layout[data-tab=pack] #p-pack{display:block;}
   .layout[data-tab=spots] #p-spots{display:block;}
   .layout[data-tab=pay] #p-pay{display:block;}
   .dtabs{display:inline-flex;background:var(--soft);border-radius:99px;padding:3px;border:1px solid var(--bd);margin-bottom:14px;}
@@ -409,6 +410,30 @@ details.raw summary{font-size:13px;font-weight:700;color:var(--tx2);cursor:point
 .lgp{border:1.5px solid var(--bd);background:var(--card);color:var(--tx2);border-radius:12px;min-width:56px;height:46px;padding:3px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;}
 .lgp.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac-soft);color:var(--tx);}
 .lgp .logo.in{height:100%;width:64px;padding:2px 5px;border:1px solid var(--bd);border-radius:9px;}
+
+/* ===== 持ち物チェックリスト ===== */
+.pk-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.pk-cnt{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ac-ink);}
+.pk-cnt.ok{color:var(--ok,#1a9a5b);}
+.pk-bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:10px;}
+.pk-bar i{display:block;height:100%;background:var(--ac);border-radius:99px;transition:width .25s;}
+.pk-msg{margin-top:6px;font-size:13px;font-weight:700;color:var(--tx2);}
+.pk-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.pk-q{display:flex;gap:8px;margin-top:12px;}
+.pk-q input{flex:1;min-width:0;}
+.pk-cat{margin-top:16px;}
+.pk-ch{display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:var(--tx2);padding:0 2px 6px;border-bottom:1px solid var(--bd);}
+.pk-row{display:flex;align-items:center;gap:8px;padding:2px 0;border-bottom:1px solid var(--bd);}
+.pk-chk{flex:1;min-width:0;display:flex;align-items:center;gap:14px;text-align:left;background:none;border:none;padding:12px 2px;min-height:52px;color:var(--tx);}
+.pk-box{width:28px;height:28px;border-radius:9px;border:2px solid var(--tx3);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;}
+.pk-tx{display:flex;flex-direction:column;min-width:0;}
+.pk-tx b{font-size:16px;font-weight:700;line-height:1.35;}
+.pk-tx small{font-size:12.5px;color:var(--tx2);}
+.pk-row.on .pk-box{background:var(--ac);border-color:var(--ac);}
+.pk-row.on .pk-tx b{text-decoration:line-through;color:var(--tx3);}
+.pk-tpl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--bd);}
+.pk-tpl small{color:var(--tx2);}
+.tabbar button{font-size:11.5px;}
 </style>
 </head>
 <body>
@@ -543,6 +568,7 @@ function normalize(d){
     items:(p.items||[]).map(i=>({id:i.id||uid(),title:i.title||'',kind:KINDS[i.kind]?i.kind:'other',status:STATUS[i.status]?i.status:'before',date:i.date||'',time:i.time||'',venue:i.venue||'',price:Number(i.price)||0,paid:Number(i.paid)||0,links:(i.links||[]).filter(l=>l&&l.url),note:i.note||'',cast:normCast(i.cast),imgs:normImgs(i.imgs),end:/^\d{1,2}:\d{2}$/.test(i.end||'')?i.end:'',lane:String(i.lane||'').trim(),logo:(i.logo==='none'||(typeof i.logo==='string'&&/^[\w-]+$/.test(i.logo)))?i.logo:''})),
     payments:Array.isArray(p.payments)?p.payments.map(x=>({id:x.id||uid(),title:x.title||'',kind:KINDS[x.kind]?x.kind:'other',amount:Number(x.amount)||0,paid:Number(x.paid)||0,method:x.method||'',links:(x.links||[]).filter(l=>l&&l.url),note:x.note||'',cancel:!!x.cancel,imgs:normImgs(x.imgs)})):null,
     baseVenue:p.baseVenue||'',logo:(typeof p.logo==='string'&&/^[\w-]+$/.test(p.logo))?p.logo:'',logos:[...new Set(normImgs(p.logos).concat((typeof p.logo==='string'&&/^[\w-]+$/.test(p.logo))?[p.logo]:[]))],archived:!!p.archived,tt:{open:(p.tt&&p.tt.open)||'09:00',close:(p.tt&&p.tt.close)||'19:00',lanes:Array.isArray(p.tt&&p.tt.lanes)?p.tt.lanes.map(String).map(x=>x.trim()).filter(Boolean):[]},
+    packs:(Array.isArray(p.packs)?p.packs:[]).map(x=>({id:String((x&&x.id)||uid()),cat:String((x&&x.cat)||'その他').trim().slice(0,30)||'その他',name:String((x&&x.name)||'').trim().slice(0,80),note:String((x&&x.note)||'').trim().slice(0,200)})).filter(x=>x.name),
     spots:(p.spots||[]).map(x=>({id:x.id||uid(),name:x.name||'',cat:SPOTS[x.cat]?x.cat:'other',place:x.place||'',access:x.access||'',hours:x.hours||'',note:x.note||'',links:(x.links||[]).filter(l=>l&&l.url),imgs:normImgs(x.imgs)})),
     funds:(p.funds||[]).map(f=>({label:f.label||'',amount:Number(f.amount)||0})),
     links:(p.links||[]).filter(l=>l&&l.url).map(l=>({label:l.label||'',url:l.url,type:l.type||'auto'}))
@@ -695,7 +721,7 @@ async function exportViewerHtml(){
   downloadBlob('event-viewer.html','text/html','<!DOCTYPE html>\n'+clone.outerHTML);
   toast('閲覧用HTMLを保存しました');
 }
-async function backupText(){const images=await collectImages(S.projects,Object.values(TAL));return JSON.stringify({v:1,saved:new Date().toISOString(),cur:S.cur,projects:S.projects,icon:ICON||undefined,talents:Object.keys(TAL).length?TAL:undefined,stars:Object.keys(STAR).length?STAR:undefined,images:Object.keys(images).length?images:undefined},null,1);}
+async function backupText(){const images=await collectImages(S.projects,Object.values(TAL));return JSON.stringify({v:1,saved:new Date().toISOString(),cur:S.cur,projects:S.projects,icon:ICON||undefined,talents:Object.keys(TAL).length?TAL:undefined,stars:Object.keys(STAR).length?STAR:undefined,packchk:Object.keys(PACKCHK).length?PACKCHK:undefined,images:Object.keys(images).length?images:undefined},null,1);}
 async function exportJson(){
   const d=new Date(),pad=n=>String(n).padStart(2,'0');
   const name=`event-backup-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
@@ -724,7 +750,7 @@ function bkBanner(){
 function importJson(input){
   const f=input.files&&input.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=async()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.projects))throw 0;const cnt=pp=>`イベント${pp.length}件・予定${pp.reduce((n,x)=>n+(x.items||[]).length,0)}件・支払い${pp.reduce((n,x)=>n+(x.payments||[]).length,0)}件`;if(!confirm('【読み込むファイル】\n'+cnt(d.projects)+(d.saved?'\n保存日時：'+new Date(d.saved).toLocaleString('ja-JP'):'')+(d.images&&Object.keys(d.images).length?'\n画像：'+Object.keys(d.images).length+'枚':'')+'\n\n【現在のデータ】\n'+cnt(S.projects)+'\n\n現在のデータをファイルの内容で置き換えます。よろしいですか？\n（置き換え後も「元に戻す」で戻せます）'))return;if(d.images)await restoreImages(d.images);if(d.talents&&typeof d.talents==='object'){Object.assign(TAL,d.talents);saveTal();}if(d.stars&&typeof d.stars==='object'){Object.assign(STAR,d.stars);sset(STAR_KEY,JSON.stringify(STAR));}S=normalize(d);if(d.icon){applyAppIcon(d.icon);sset(ICON_KEY,d.icon);}save();render();}catch(e){toast('読み込めないファイルです');}input.value='';};
+  r.onload=async()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.projects))throw 0;const cnt=pp=>`イベント${pp.length}件・予定${pp.reduce((n,x)=>n+(x.items||[]).length,0)}件・支払い${pp.reduce((n,x)=>n+(x.payments||[]).length,0)}件`;if(!confirm('【読み込むファイル】\n'+cnt(d.projects)+(d.saved?'\n保存日時：'+new Date(d.saved).toLocaleString('ja-JP'):'')+(d.images&&Object.keys(d.images).length?'\n画像：'+Object.keys(d.images).length+'枚':'')+'\n\n【現在のデータ】\n'+cnt(S.projects)+'\n\n現在のデータをファイルの内容で置き換えます。よろしいですか？\n（置き換え後も「元に戻す」で戻せます）'))return;if(d.images)await restoreImages(d.images);if(d.talents&&typeof d.talents==='object'){Object.assign(TAL,d.talents);saveTal();}if(d.stars&&typeof d.stars==='object'){Object.assign(STAR,d.stars);sset(STAR_KEY,JSON.stringify(STAR));}if(d.packchk&&typeof d.packchk==='object'){Object.assign(PACKCHK,d.packchk);sset(PACK_KEY,JSON.stringify(PACKCHK));}S=normalize(d);if(d.icon){applyAppIcon(d.icon);sset(ICON_KEY,d.icon);}save();render();}catch(e){toast('読み込めないファイルです');}input.value='';};
   r.readAsText(f);
 }
 
@@ -766,7 +792,7 @@ function render(){
   let body='';
   if(UI.view==='manage'&&canEdit())body=manageHtml(p);
   else body=bkBanner()+mainHtml(p);
-  app.innerHTML=`<header class="hdr${canEdit()?' adm':''}"><div class="wrap"><div class="brand">${brand}<span class="brand-name">イベント手帳</span></div><div class="hdr-r">${canEdit()?`<button class="pill-btn" data-act="${UI.view==='manage'?'toview':'tomanage'}">${UI.view==='manage'?'← 戻る':'⚙ 設定'}</button>`:''}${modeSw}</div></div></header>${pbar}<main class="wrap">${body}</main>${(UI.view==='main')?`<nav class="tabbar" aria-label="ページ切替"><button class="${UI.tab==='plan'?'on':''}" data-act="tab" data-t="plan"><span>🗓️</span>予定</button><button class="${UI.tab==='pay'?'on':''}" data-act="tab" data-t="pay"><span>💴</span>支払い</button><button class="${UI.tab==='spots'?'on':''}" data-act="tab" data-t="spots"><span>📍</span>スポット</button><button class="${UI.tab==='links'?'on':''}" data-act="tab" data-t="links"><span>🔗</span>リンク</button></nav>`:''}`;
+  app.innerHTML=`<header class="hdr${canEdit()?' adm':''}"><div class="wrap"><div class="brand">${brand}<span class="brand-name">イベント手帳</span></div><div class="hdr-r">${canEdit()?`<button class="pill-btn" data-act="${UI.view==='manage'?'toview':'tomanage'}">${UI.view==='manage'?'← 戻る':'⚙ 設定'}</button>`:''}${modeSw}</div></div></header>${pbar}<main class="wrap">${body}</main>${(UI.view==='main')?`<nav class="tabbar" aria-label="ページ切替"><button class="${UI.tab==='plan'?'on':''}" data-act="tab" data-t="plan"><span>🗓️</span>予定</button><button class="${UI.tab==='pay'?'on':''}" data-act="tab" data-t="pay"><span>💴</span>支払い</button><button class="${UI.tab==='spots'?'on':''}" data-act="tab" data-t="spots"><span>📍</span>スポット</button><button class="${UI.tab==='pack'?'on':''}" data-act="tab" data-t="pack"><span>🎒</span>持ち物</button><button class="${UI.tab==='links'?'on':''}" data-act="tab" data-t="links"><span>🔗</span>リンク</button></nav>`:''}`;
   hydrateImgs(app);
   ttAfterRender();
   try{const h=document.querySelector('.hdr');if(h)document.documentElement.style.setProperty('--hdrh',Math.max(0,h.offsetHeight-1)+'px');}catch(e){}
@@ -776,7 +802,7 @@ function mainHtml(p){
   let range='';
   if(st.first){const a=dlabel(st.first),b=dlabel(st.last);range=a.y+'/'+a.md+a.dow+(st.last!==st.first?' 〜 '+(b.y!==a.y?b.y+'/':'')+b.md+b.dow:'');}
   const hint=canEdit()&&MODE==='local'?'<p class="admin-note">✎ 左上のアイコンをタップして写真を選ぶと、ホーム画面に追加したときのアイコンになります。</p>':'';
-  return `${atoolHtml()}${heroHtml(p,st,cd,range)}
+  return `${atoolHtml()}${heroHtml(p,st,cd,range)}${packBanner(p,st)}
   <section class="stats">
     <div class="stat"><div class="stat-l">費用合計</div><div class="stat-v">${fmt(st.total)}</div><div class="stat-s">取消を除く</div></div>
     <div class="stat"><div class="stat-l">支払済</div><div class="stat-v">${fmt(st.paid)}</div><div class="stat-s">未払い ${fmt(st.unpaid)}</div></div>
@@ -785,10 +811,11 @@ function mainHtml(p){
   </section>
   <div class="layout" data-tab="${UI.tab}">
     <div class="col">
-      <div class="dtabs"><button class="${UI.tab!=='pay'&&UI.tab!=='spots'?'on':''}" data-act="tab" data-t="plan">🗓️ 予定</button><button class="${UI.tab==='pay'?'on':''}" data-act="tab" data-t="pay">💴 支払い</button><button class="${UI.tab==='spots'?'on':''}" data-act="tab" data-t="spots">📍 スポット</button></div>
+      <div class="dtabs"><button class="${UI.tab!=='pay'&&UI.tab!=='spots'&&UI.tab!=='pack'?'on':''}" data-act="tab" data-t="plan">🗓️ 予定</button><button class="${UI.tab==='pay'?'on':''}" data-act="tab" data-t="pay">💴 支払い</button><button class="${UI.tab==='spots'?'on':''}" data-act="tab" data-t="spots">📍 スポット</button><button class="${UI.tab==='pack'?'on':''}" data-act="tab" data-t="pack">🎒 持ち物</button></div>
       <section class="panel${UI.tab==='plan'?' on':''}" id="p-plan">${planHtml(p)}</section>
       <section class="panel${UI.tab==='pay'?' on':''}" id="p-pay">${payHtml(p,st)}</section>
       <section class="panel${UI.tab==='spots'?' on':''}" id="p-spots">${spotsHtml(p)}</section>
+      <section class="panel${UI.tab==='pack'?' on':''}" id="p-pack">${packHtml(p)}</section>
     </div>
     <div class="side">
       <section class="panel${UI.tab==='links'?' on':''}" id="p-links">${linksHtml(p)}</section>
@@ -914,7 +941,7 @@ document.addEventListener('click',e=>{
   const t=(a.textContent||'').replace(/[↗\s]+$/,'').trim();
   if(m==='app')openInApp(u,t);else askOpen(u,t);
 },true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer();if(e.key==='Enter'&&!e.isComposing&&e.target&&e.target.id==='pk-q'){e.preventDefault();A.packquick();}});
 
 /* ===== オフライン対応（Service Worker） ===== */
 let SW_STATE='unsupported';
@@ -1459,6 +1486,69 @@ function logoPickerHtml(p,cur){
   return `<div class="fld"><label>ロゴ</label><input type="hidden" id="f-logo" value="${esc(cur||'')}"><div class="lgps">${o('','<span>自動</span>','自動（既定のロゴ）')}${o('none','<span>なし</span>','ロゴなし')}${(p.logos||[]).map(id=>o(id,`<span class="logo in"><img data-img="${id}" alt=""></span>`,'このロゴを使う')).join('')}</div></div>`;
 }
 
+
+/* ===== 持ち物チェックリスト（チェックの状態は端末ごとに保存） ===== */
+const PACK_KEY='evt_planner_pack_v1';let PACKCHK={};
+function loadPack(){try{PACKCHK=JSON.parse(sget(PACK_KEY)||'{}')||{};}catch(e){PACKCHK={};}}
+const packsOf=p=>{if(!Array.isArray(p.packs))p.packs=[];return p.packs;};
+const packOn=(p,id)=>!!PACKCHK[p.id+':'+id];
+function setPackOn(p,id,v){const k=p.id+':'+id;if(v)PACKCHK[k]=1;else delete PACKCHK[k];sset(PACK_KEY,JSON.stringify(PACKCHK));}
+function packStat(p){const l=packsOf(p);return {total:l.length,done:l.filter(x=>packOn(p,x.id)).length};}
+const PACK_TPL=[
+ {k:'live',n:'🎤 ライブ・フェス',d:'チケットから応援グッズまで',it:[['貴重品','チケット（紙・電子）'],['貴重品','身分証明書'],['貴重品','現金・交通系IC'],['貴重品','財布・カード'],['電子機器','スマホ'],['電子機器','充電ケーブル'],['電子機器','モバイルバッテリー'],['応援グッズ','ペンライト'],['応援グッズ','予備の電池'],['応援グッズ','うちわ・タオル'],['応援グッズ','グッズ用のエコバッグ'],['衣類・身だしなみ','動きやすい服・歩きやすい靴'],['衣類・身だしなみ','羽織るもの（会場の冷房対策）'],['衣類・身だしなみ','ハンカチ・ティッシュ'],['健康・衛生','飲み物'],['健康・衛生','常備薬'],['健康・衛生','マスク・消毒'],['その他','雨具（折りたたみ傘）'],['その他','耳栓']]},
+ {k:'trip',n:'🧳 遠征（宿泊）',d:'泊まりの移動と身の回り',it:[['移動・宿泊','交通チケット・予約確認'],['移動・宿泊','ホテルの予約確認'],['移動・宿泊','チェックイン時間のメモ'],['身の回り','着替え'],['身の回り','洗面用具・スキンケア'],['身の回り','部屋着・パジャマ'],['身の回り','タオル'],['身の回り','コンタクト・メガネ'],['電子機器','スマホの充電器'],['電子機器','モバイルバッテリー'],['健康・衛生','常備薬'],['その他','折りたたみ傘'],['その他','ビニール袋・ジップ袋']]},
+ {k:'expo',n:'🏛️ EXPO・展示会',d:'物販・展示を回る日向け',it:[['貴重品','チケット（紙・電子）'],['貴重品','現金（物販用）'],['貴重品','交通系IC'],['荷物','大きめのバッグ（戦利品用）'],['荷物','エコバッグ'],['荷物','折りたたみのサブバッグ'],['電子機器','スマホ・モバイルバッテリー'],['電子機器','充電ケーブル'],['健康・衛生','飲み物'],['健康・衛生','軽食'],['健康・衛生','日焼け止め・酔い止め'],['衣類・身だしなみ','歩きやすい靴'],['その他','整理券・抽選のスクリーンショット']]}
+];
+function addPacks(p,arr){
+  const l=packsOf(p),have=new Set(l.map(x=>x.name.trim().toLowerCase()));let n=0;
+  arr.forEach(a=>{const name=String(a.name||a[1]||'').trim();if(!name||have.has(name.toLowerCase()))return;have.add(name.toLowerCase());l.push({id:uid(),cat:String(a.cat||a[0]||'その他').trim()||'その他',name,note:String(a.note||'').trim()});n++;});
+  return n;
+}
+function packHtml(p){
+  const ed=canEdit(),l=packsOf(p),{total,done}=packStat(p),only=!!UI.packOnly;
+  const cats=[];l.forEach(x=>{if(!cats.includes(x.cat))cats.push(x.cat);});
+  const pct=total?Math.round(done/total*100):0;
+  const msg=!total?'':done>=total?'🎉 準備OK！すべてそろいました':'あと '+(total-done)+' 個';
+  const head=`<div class="pk-top"><span class="card-t">🎒 持ち物</span><span class="pk-cnt${total&&done>=total?' ok':''}">${done}/${total}</span></div>
+   ${total?`<div class="pk-bar"><i style="width:${pct}%"></i></div><div class="pk-msg">${msg}</div>`:''}
+   <div class="pk-tools">${ed?`<button class="btn sm" data-act="packadd">＋ 追加</button><button class="btn sm ghost" data-act="packtpl">📋 ひな形</button><button class="btn sm ghost" data-act="packcopy">📥 他のイベントから</button>`:''}${total?`<button class="fchip${only?' on':''}" data-act="packonly">未チェックだけ</button>`:''}${done?`<button class="fchip" data-act="packreset">↺ チェックを外す</button>`:''}</div>
+   ${ed?`<div class="pk-q"><input type="text" id="pk-q" placeholder="持ち物を追加（Enterで追加）" enterkeyhint="done" autocomplete="off"><button class="btn sm" data-act="packquick">追加</button></div>`:''}`;
+  const groups=cats.map(c=>{
+    const rows=l.filter(x=>x.cat===c),dn=rows.filter(x=>packOn(p,x.id)).length,show=only?rows.filter(x=>!packOn(p,x.id)):rows;
+    if(!show.length)return '';
+    return `<div class="pk-cat"><div class="pk-ch"><span>${esc(c)}</span><span>${dn}/${rows.length}</span></div>${show.map(x=>{const on=packOn(p,x.id);
+      return `<div class="pk-row${on?' on':''}"><button class="pk-chk" data-act="packchk" data-id="${x.id}" aria-pressed="${on}" aria-label="${esc(x.name)}"><span class="pk-box">${on?'✓':''}</span><span class="pk-tx"><b>${esc(x.name)}</b>${x.note?`<small>${esc(x.note)}</small>`:''}</span></button>${ed?`<button class="edit-b" data-act="packedit" data-id="${x.id}" aria-label="編集">✎</button>`:''}</div>`;}).join('')}</div>`;
+  }).join('');
+  const body=!total?`<div class="empty">まだ持ち物がありません${ed?'<br>「📋 ひな形」から選ぶか、上の欄に入力して追加できます。':''}</div>`:(only&&done>=total?'<div class="empty">🎉 すべてそろいました</div>':groups);
+  return `<div class="card">${head}${body}</div>`;
+}
+function packBanner(p,st){
+  const k=packStat(p);if(!k.total||k.done>=k.total||!st.first)return '';
+  const t=todayStr();if(t>st.last)return '';const lead=diffDays(t,st.first);if(lead>2)return '';
+  const when=lead>=2?'あと'+lead+'日で開催です':lead===1?'明日開催です':'開催中です';
+  return `<div class="bkbn"><div>🎒 <b>持ち物 あと${k.total-k.done}個</b><br><small>${when}。忘れ物がないか確認しましょう。</small></div><div class="bkbn-b"><button class="btn sm" data-act="tab" data-t="pack">確認する</button></div></div>`;
+}
+function packModal(id){
+  const p=P(),x=id?packsOf(p).find(y=>y.id===id):{name:'',cat:UI.lastPackCat||'その他',note:''};if(!x)return;
+  const cats=[...new Set(packsOf(p).map(y=>y.cat).concat(['貴重品','電子機器','応援グッズ','衣類・身だしなみ','健康・衛生','その他']))];
+  openModal(`<h3>${id?'持ち物を編集':'持ち物を追加'}</h3><div data-form="pack" data-id="${id||''}">
+   <div class="fld"><label>名前 *</label><input type="text" id="pk-name" value="${esc(x.name)}" placeholder="例：ペンライト"></div>
+   <div class="fld"><label>分類</label><input type="text" id="pk-cat" list="pk-cat-dl" value="${esc(x.cat)}" placeholder="例：電子機器"><datalist id="pk-cat-dl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+   <div class="fld"><label>メモ（任意）</label><input type="text" id="pk-note" value="${esc(x.note||'')}" placeholder="例：単3×4本"></div>
+   <div class="mrow"><button class="btn ghost" data-act="closemodal">キャンセル</button><button class="btn" data-act="savepack">保存</button></div>
+   ${id?`<div class="mrow" style="margin-top:10px"><button class="btn danger" data-act="delpack" data-id="${id}">削除</button></div>`:''}</div>`);
+}
+function packTplModal(){
+  openModal(`<h3>ひな形から追加</h3><p class="help">同じ名前の持ち物は追加されません。追加したあとで、自由に編集・削除できます。</p>
+   ${PACK_TPL.map(t=>`<div class="pk-tpl"><div><b>${t.n}</b><br><small>${t.d}・${t.it.length}個</small></div><button class="btn sm" data-act="packtpladd" data-k="${t.k}">追加</button></div>`).join('')}
+   <div class="mrow"><button class="btn ghost" data-act="closemodal">閉じる</button></div>`);
+}
+function packCopyModal(){
+  const others=S.projects.filter(x=>x.id!==P().id&&packsOf(x).length);
+  openModal(`<h3>他のイベントから追加</h3>${others.length?`<p class="help">選んだイベントの持ち物を、このイベントに追加します（同じ名前は追加されません）。</p>${others.map(x=>`<div class="pk-tpl"><div><b>${esc(x.name)}${x.archived?'（アーカイブ）':''}</b><br><small>${packsOf(x).length}個</small></div><button class="btn sm" data-act="packcopyadd" data-id="${x.id}">追加</button></div>`).join('')}`:'<div class="empty">持ち物が登録されている他のイベントがありません</div>'}
+   <div class="mrow"><button class="btn ghost" data-act="closemodal">閉じる</button></div>`);
+}
+
 /* ===== 出演者の写真（アイコン）：端末内のみ ===== */
 const TAL_KEY='evt_planner_tal_v1';
 let TAL={},TAL_TARGET='';
@@ -1946,6 +2036,21 @@ const A={
   expodel:()=>{const n=P().items.filter(i=>i.lane).length;if(!n){toast('枠つきの企画はありません');return;}if(!confirm('枠つきの企画 '+n+'件をすべて削除します。よろしいですか？（元に戻せます）'))return;P().items=P().items.filter(i=>!i.lane);save(true);UI.pv='list';render();toastUndo(n+'件を削除しました');},
   savett:()=>{const p=P();p.tt={open:$('#tt-open').value||'09:00',close:$('#tt-close').value||'19:00',lanes:$('#tt-lanes').value.split(/[,、，]/).map(x=>x.trim()).filter(Boolean)};save();render();toast('時間割の設定を保存しました');},
   talall:()=>talModal(),
+  packchk:el=>{const p=P();setPackOn(p,el.dataset.id,!packOn(p,el.dataset.id));render();},
+  packonly:()=>{UI.packOnly=!UI.packOnly;render();},
+  packreset:()=>{const p=P();if(!confirm('このイベントの持ち物のチェックを、すべて外しますか？'))return;packsOf(p).forEach(x=>setPackOn(p,x.id,false));render();toast('チェックを外しました');},
+  packadd:()=>packModal(),
+  packedit:el=>packModal(el.dataset.id),
+  packquick:()=>{const i=$('#pk-q');if(!i)return;const v=i.value.trim();if(!v){i.focus();return;}const p=P(),n=addPacks(p,[{cat:UI.lastPackCat||'その他',name:v}]);if(!n){toast('同じ名前がすでにあります');i.select();return;}save(true);render();const j=$('#pk-q');if(j)j.focus();},
+  savepack:()=>{const p=P(),f=$('[data-form=pack]'),id=f.dataset.id,name=$('#pk-name').value.trim();if(!name){$('#pk-name').focus();toast('名前を入力してください');return;}
+    const cat=$('#pk-cat').value.trim()||'その他',note=$('#pk-note').value.trim();UI.lastPackCat=cat;
+    if(id){const x=packsOf(p).find(y=>y.id===id);if(x){x.name=name;x.cat=cat;x.note=note;}}else packsOf(p).push({id:uid(),name,cat,note});
+    save(true);closeModal();render();},
+  delpack:el=>{const p=P();if(!confirm('この持ち物を削除しますか？'))return;p.packs=packsOf(p).filter(x=>x.id!==el.dataset.id);save(true);closeModal();render();toastUndo('持ち物を削除しました');},
+  packtpl:()=>packTplModal(),
+  packtpladd:el=>{const t=PACK_TPL.find(x=>x.k===el.dataset.k);if(!t)return;const n=addPacks(P(),t.it.map(a=>({cat:a[0],name:a[1]})));save(true);closeModal();render();toast(n?n+'個を追加しました':'すでにすべて入っています');},
+  packcopy:()=>packCopyModal(),
+  packcopyadd:el=>{const src=S.projects.find(x=>x.id===el.dataset.id);if(!src)return;const n=addPacks(P(),packsOf(src).map(x=>({cat:x.cat,name:x.name,note:x.note})));save(true);closeModal();render();toast(n?n+'個を追加しました':'すでにすべて入っています');},
   logoset:()=>{const i=$('#logo-in');if(i)i.click();},
   logorm:el=>{const p=P(),id=el.dataset.id;p.logos=(p.logos||[]).filter(x=>x!==id);if(p.logo===id)p.logo=p.logos[0]||'';p.items.forEach(i=>{if(i.logo===id)i.logo='';});save(true);render();toast('ロゴを外しました');},
   logodef:el=>{P().logo=el.dataset.id;save(true);render();toast('既定のロゴを変更しました');},
@@ -1994,7 +2099,7 @@ const A={
     const payments=tpl==='trip'?[mkp('宿泊費','stay'),mkp('交通費','move')]:[];
     const p={id:uid(),name,sub:$('#np-sub').value.trim(),color:COLORS[S.projects.length%COLORS.length],items,payments,spots:[],funds:[],links:[]};
     S.projects.push(p);S.cur=p.id;UI.kind='all';save();closeModal();UI.view='main';render();},
-  dupproj:()=>{const c=JSON.parse(JSON.stringify(P()));c.id=uid();c.name+='（コピー）';c.items.forEach(i=>i.id=uid());c.payments.forEach(x=>x.id=uid());(c.spots||[]).forEach(x=>x.id=uid());S.projects.push(c);S.cur=c.id;save();render();},
+  dupproj:()=>{const c=JSON.parse(JSON.stringify(P()));c.id=uid();c.name+='（コピー）';c.items.forEach(i=>i.id=uid());c.payments.forEach(x=>x.id=uid());(c.spots||[]).forEach(x=>x.id=uid());(c.packs||[]).forEach(x=>x.id=uid());S.projects.push(c);S.cur=c.id;save();render();},
   delproj:()=>{if(S.projects.length<2){toast('最後のイベントは削除できません');return;}if(!confirm('「'+P().name+'」を削除します。元に戻せません。')) return;S.projects=S.projects.filter(p=>p.id!==S.cur);S.cur=S.projects[0].id;save(true);UI.view='main';render();toastUndo('イベントを削除しました');},
   color:el=>{P().color=el.dataset.c;save(true);render();},
   addfund:()=>{P().funds.push({label:'',amount:0});save(true);render();},
@@ -2051,7 +2156,7 @@ document.addEventListener('keydown',e=>{
       try{if(sessionStorage.getItem(SS_ADMIN)==='1')UI.admin=true;}catch(e){}
     }
   }catch(e){console.error(e);MODE='local';loadLocal();hinit();}
-  loadStar();loadNowOff();
+  loadStar();loadPack();loadNowOff();
   render();
   if(MODE==='local')setTimeout(gcImgs,8000);
   if(MODE==='local')swInit();
