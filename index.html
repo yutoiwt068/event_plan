@@ -434,6 +434,42 @@ details.raw summary{font-size:13px;font-weight:700;color:var(--tx2);cursor:point
 .pk-tpl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--bd);}
 .pk-tpl small{color:var(--tx2);}
 .tabbar button{font-size:11.5px;}
+
+/* ===== 当日の出費・割り勘 ===== */
+.paysub{display:flex;background:var(--soft);border:1px solid var(--bd);border-radius:99px;padding:3px;margin-bottom:14px;}
+.paysub button{flex:1;border:none;background:transparent;font-size:14px;font-weight:700;padding:8px 6px;border-radius:99px;color:var(--tx3);min-height:38px;white-space:nowrap;}
+.paysub button.on{background:var(--ac);color:#fff;}
+.sp-sum{display:flex;gap:10px;}
+.sp-sum>div{flex:1;background:var(--soft);border-radius:14px;padding:10px 12px;min-width:0;}
+.sp-sum small{display:block;font-size:12px;color:var(--tx2);font-weight:700;}
+.sp-sum b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.sp-sum b.neg{color:var(--bad,#d23);}
+.sp-cl{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.sp-amtrow{display:flex;align-items:center;gap:8px;}
+.sp-yen{font-size:26px;font-weight:800;color:var(--tx2);}
+#sp-amt{flex:1;min-width:0;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;}
+.sp-pre,.sp-cats,.spchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
+.spchips{margin:6px 0 0;}
+.fchip.spchip.on,.fchip.spcat.on{background:var(--ac);border-color:var(--ac);color:#fff;}
+.sp-day{margin-top:14px;}
+.sp-dh{display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:var(--tx2);padding:0 2px 6px;border-bottom:1px solid var(--bd);}
+.sp-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--bd);padding:11px 2px;color:var(--tx);min-height:56px;}
+.sp-ic{width:36px;height:36px;border-radius:11px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.sp-tx{flex:1;min-width:0;display:flex;flex-direction:column;}
+.sp-tx b{font-size:15.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sp-tx small{font-size:12px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sp-am{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.sp-per{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--bd);font-size:13px;color:var(--tx2);}
+.sp-per b{font-size:16px;color:var(--tx);min-width:4em;}
+.sp-bal{margin-left:auto;font-weight:800;}
+.sp-bal.pos{color:var(--ok,#1a9a5b);}.sp-bal.neg{color:var(--bad,#d23);}
+.sp-tr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);}
+.sp-tr>span{flex:1;min-width:0;}
+.sp-tr.done{color:var(--tx3);}
+.sp-tr small{color:var(--tx3);}
+.sp-ok{padding:10px 0;font-weight:700;color:var(--ok,#1a9a5b);}
+.mb-row{display:flex;gap:8px;margin-bottom:8px;}
+.mb-row input{flex:1;min-width:0;}
 </style>
 </head>
 <body>
@@ -450,6 +486,7 @@ const STATUS_ORDER=['before','ready','done','cancel','none'];
 const LTYPES={official:{l:'公式サイト',ic:'🌐'},ticket:{l:'チケット',ic:'🎫'},hotel:{l:'ホテル',ic:'🏨'},doc:{l:'ドキュメント',ic:'📄'},sheet:{l:'スプレッドシート',ic:'📊'},map:{l:'地図',ic:'🗺️'},move:{l:'交通',ic:'🚄'},other:{l:'その他',ic:'🔗'}};
 const COLORS=['#1D9E75','#378ADD','#7F77DD','#D85A30','#D4537E','#EF9F27'];
 const DOW=['日','月','火','水','木','金','土'];
+const SPCAT={buy:{ic:'🛍️',l:'物販'},food:{ic:'🍜',l:'食事'},drink:{ic:'☕',l:'飲み物'},move:{ic:'🚃',l:'交通'},ticket:{ic:'🎫',l:'入場・体験'},other:{ic:'📦',l:'その他'}};
 const SPOTS={conv:{l:'コンビニ',ic:'🏪'},locker:{l:'ロッカー',ic:'🧳'},food:{l:'食事',ic:'🍽️'},cafe:{l:'カフェ・休憩',ic:'☕'},toilet:{l:'トイレ',ic:'🚻'},station:{l:'駅・バス',ic:'🚉'},drug:{l:'薬局・ATM',ic:'💊'},other:{l:'その他',ic:'📍'}};
 const QUICK=[['🏪','コンビニ'],['🧳','コインロッカー'],['☕','カフェ'],['💊','ドラッグストア'],['🏧','ATM'],['🚻','トイレ']];
 
@@ -568,6 +605,10 @@ function normalize(d){
     items:(p.items||[]).map(i=>({id:i.id||uid(),title:i.title||'',kind:KINDS[i.kind]?i.kind:'other',status:STATUS[i.status]?i.status:'before',date:i.date||'',time:i.time||'',venue:i.venue||'',price:Number(i.price)||0,paid:Number(i.paid)||0,links:(i.links||[]).filter(l=>l&&l.url),note:i.note||'',cast:normCast(i.cast),imgs:normImgs(i.imgs),end:/^\d{1,2}:\d{2}$/.test(i.end||'')?i.end:'',lane:String(i.lane||'').trim(),logo:(i.logo==='none'||(typeof i.logo==='string'&&/^[\w-]+$/.test(i.logo)))?i.logo:''})),
     payments:Array.isArray(p.payments)?p.payments.map(x=>({id:x.id||uid(),title:x.title||'',kind:KINDS[x.kind]?x.kind:'other',amount:Number(x.amount)||0,paid:Number(x.paid)||0,method:x.method||'',links:(x.links||[]).filter(l=>l&&l.url),note:x.note||'',cancel:!!x.cancel,imgs:normImgs(x.imgs)})):null,
     baseVenue:p.baseVenue||'',logo:(typeof p.logo==='string'&&/^[\w-]+$/.test(p.logo))?p.logo:'',logos:[...new Set(normImgs(p.logos).concat((typeof p.logo==='string'&&/^[\w-]+$/.test(p.logo))?[p.logo]:[]))],archived:!!p.archived,tt:{open:(p.tt&&p.tt.open)||'09:00',close:(p.tt&&p.tt.close)||'19:00',lanes:Array.isArray(p.tt&&p.tt.lanes)?p.tt.lanes.map(String).map(x=>x.trim()).filter(Boolean):[]},
+    members:(Array.isArray(p.members)?p.members:[]).map(x=>({id:String((x&&x.id)||uid()),name:String((x&&x.name)||'').trim().slice(0,20)})).filter(x=>x.name),
+    spend:(Array.isArray(p.spend)?p.spend:[]).map(x=>x||{}).map(x=>({id:String(x.id||uid()),ts:String(x.ts||''),date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',time:/^\d{1,2}:\d{2}$/.test(x.time||'')?x.time:'',amount:Math.max(0,Math.round(Number(x.amount)||0)),cat:SPCAT[x.cat]?x.cat:'other',memo:String(x.memo||'').trim().slice(0,100),payer:String(x.payer||''),share:Array.isArray(x.share)?x.share.map(String):[]})).filter(x=>x.amount>0),
+    settled:(Array.isArray(p.settled)?p.settled:[]).map(x=>x||{}).map(x=>({id:String(x.id||uid()),ts:String(x.ts||''),from:String(x.from||''),to:String(x.to||''),amount:Math.max(0,Math.round(Number(x.amount)||0))})).filter(x=>x.amount>0&&x.from&&x.to),
+    spendBudget:Math.max(0,Math.round(Number(p.spendBudget)||0)),
     packs:(Array.isArray(p.packs)?p.packs:[]).map(x=>({id:String((x&&x.id)||uid()),cat:String((x&&x.cat)||'その他').trim().slice(0,30)||'その他',name:String((x&&x.name)||'').trim().slice(0,80),note:String((x&&x.note)||'').trim().slice(0,200)})).filter(x=>x.name),
     spots:(p.spots||[]).map(x=>({id:x.id||uid(),name:x.name||'',cat:SPOTS[x.cat]?x.cat:'other',place:x.place||'',access:x.access||'',hours:x.hours||'',note:x.note||'',links:(x.links||[]).filter(l=>l&&l.url),imgs:normImgs(x.imgs)})),
     funds:(p.funds||[]).map(f=>({label:f.label||'',amount:Number(f.amount)||0})),
@@ -693,7 +734,8 @@ async function unpack(str){
 }
 function publishData(keepImgs){
   let list=UI.scope==='all'?S.projects:[P()];
-  if(!keepImgs){list=JSON.parse(JSON.stringify(list));list.forEach(p=>{p.logo='';p.logos=[];[p.items,p.payments,p.spots].forEach(a=>(a||[]).forEach(x=>{delete x.imgs;if(x.logo&&x.logo!=='none')x.logo='';}));});}
+  list=JSON.parse(JSON.stringify(list));list.forEach(p=>{p.spend=[];p.members=[];p.settled=[];p.spendBudget=0;});
+  if(!keepImgs){list.forEach(p=>{p.logo='';p.logos=[];[p.items,p.payments,p.spots].forEach(a=>(a||[]).forEach(x=>{delete x.imgs;if(x.logo&&x.logo!=='none')x.logo='';}));});}
   return {v:1,cur:P().id,projects:list};
 }
 async function showShareLink(){
@@ -941,7 +983,7 @@ document.addEventListener('click',e=>{
   const t=(a.textContent||'').replace(/[↗\s]+$/,'').trim();
   if(m==='app')openInApp(u,t);else askOpen(u,t);
 },true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer();if(e.key==='Enter'&&!e.isComposing&&e.target&&e.target.id==='pk-q'){e.preventDefault();A.packquick();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer();if(e.key==='Enter'&&!e.isComposing&&e.target&&e.target.id==='pk-q'){e.preventDefault();A.packquick();}if(e.key==='Enter'&&!e.isComposing&&e.target&&e.target.id==='sp-amt'){e.preventDefault();A.sprec();}});
 
 /* ===== オフライン対応（Service Worker） ===== */
 let SW_STATE='unsupported';
@@ -1202,6 +1244,11 @@ function payRow(x){
   return `<div class="prow${x.cancel?' is-cancel':''}"><div class="item-ic" style="--kc:${k.c}">${k.ic}</div><div class="prow-b"><div class="prow-t">${esc(x.title)}</div><div class="item-meta">${chip}${x.method?`<span>${esc(x.method)}</span>`:''}</div>${links?`<div class="ilinks">${links}</div>`:''}${x.note?`<div class="note">${esc(x.note)}</div>`:''}${thumbsHtml(x.imgs,true)}</div><div class="prow-r"><div class="prow-a">${x.amount>0?fmt(x.amount):'—'}</div>${rest}</div>${ed?`<button class="edit-b" data-act="editpay" data-id="${x.id}" aria-label="編集">✎</button>`:''}</div>`;
 }
 function payHtml(p,st){
+  const show=canEdit()||(p.spend||[]).length>0;
+  const seg=show?`<div class="paysub"><button class="${UI.paySub==='day'?'':'on'}" data-act="paysub" data-k="pre">事前の支払い</button><button class="${UI.paySub==='day'?'on':''}" data-act="paysub" data-k="day">当日の出費</button></div>`:'';
+  return seg+(show&&UI.paySub==='day'?spendHtml(p):payHtmlPre(p,st));
+}
+function payHtmlPre(p,st){
   const ed=canEdit();
   const pct=st.total>0?Math.min(100,Math.round(st.paid/st.total*100)):0;
   const pays=p.payments.map(payRow).join('');
@@ -1486,6 +1533,82 @@ function logoPickerHtml(p,cur){
   return `<div class="fld"><label>ロゴ</label><input type="hidden" id="f-logo" value="${esc(cur||'')}"><div class="lgps">${o('','<span>自動</span>','自動（既定のロゴ）')}${o('none','<span>なし</span>','ロゴなし')}${(p.logos||[]).map(id=>o(id,`<span class="logo in"><img data-img="${id}" alt=""></span>`,'このロゴを使う')).join('')}</div></div>`;
 }
 
+
+/* ===== 当日の出費・割り勘（円のみ。共有リンク・閲覧用HTMLには含めません） ===== */
+UI.sp=UI.sp||{amt:'',cat:'buy',payer:'',share:null,memo:''};
+const numOf=v=>Number(String(v||'').normalize('NFKC').replace(/[^\d]/g,''))||0;
+function membersOf(p){if(!Array.isArray(p.members))p.members=[];if(!p.members.length&&canEdit())p.members.push({id:uid(),name:'自分'});return p.members;}
+const mbName=(p,id)=>{const m=(p.members||[]).find(x=>x.id===id);return m?m.name:'（不明）';};
+function spendCalc(p){
+  const ms=membersOf(p),bal={},paid={},owed={};ms.forEach(m=>{bal[m.id]=0;paid[m.id]=0;owed[m.id]=0;});
+  let total=0;
+  (p.spend||[]).forEach(x=>{
+    const sh=(x.share||[]).filter(id=>id in bal);if(!sh.length||!(x.payer in bal))return;
+    total+=x.amount;paid[x.payer]+=x.amount;bal[x.payer]+=x.amount;
+    const base=Math.floor(x.amount/sh.length);let r=x.amount-base*sh.length;
+    sh.forEach((id,i)=>{const o=base+(i<r?1:0);owed[id]+=o;bal[id]-=o;});
+  });
+  (p.settled||[]).forEach(t=>{if(t.from in bal&&t.to in bal){bal[t.from]+=t.amount;bal[t.to]-=t.amount;}});
+  const cr=ms.filter(m=>bal[m.id]>0).map(m=>({id:m.id,v:bal[m.id]})).sort((a,b)=>b.v-a.v);
+  const db=ms.filter(m=>bal[m.id]<0).map(m=>({id:m.id,v:-bal[m.id]})).sort((a,b)=>b.v-a.v);
+  const tr=[];let i=0,j=0;
+  while(i<db.length&&j<cr.length){const a=Math.min(db[i].v,cr[j].v);if(a>0)tr.push({from:db[i].id,to:cr[j].id,amount:a});db[i].v-=a;cr[j].v-=a;if(db[i].v<=0)i++;if(cr[j].v<=0)j++;}
+  return {ms,bal,paid,owed,total,tr};
+}
+const spShareIds=sel=>[...document.querySelectorAll(sel+' .spchip.on')].map(b=>b.dataset.id);
+function spChips(p,ids,cid){return `<div class="spchips" id="${cid}">${membersOf(p).map(m=>`<button type="button" class="fchip spchip${(!ids||ids.includes(m.id))?' on':''}" data-act="spshare" data-id="${m.id}">${esc(m.name)}</button>`).join('')}</div>`;}
+function spShareLabel(p,x){const n=(p.members||[]).length;if(n&&x.share.length>=n&&(p.members||[]).every(m=>x.share.includes(m.id)))return '全員';return x.share.map(id=>mbName(p,id)).join('・')||'（なし）';}
+function spendHtml(p){
+  const ed=canEdit(),ms=membersOf(p),c=spendCalc(p),t=todayStr();
+  const list=(p.spend||[]).slice().sort((a,b)=>((b.date||'')+(b.time||'')).localeCompare((a.date||'')+(a.time||'')));
+  const today=(p.spend||[]).filter(x=>x.date===t).reduce((n,x)=>n+x.amount,0),all=(p.spend||[]).reduce((n,x)=>n+x.amount,0);
+  const bud=p.spendBudget||0,left=bud-all;
+  const byCat={};(p.spend||[]).forEach(x=>{byCat[x.cat]=(byCat[x.cat]||0)+x.amount;});
+  const catLine=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]).map(k=>`<span class="bdg">${SPCAT[k].ic} ${SPCAT[k].l} ${fmt(byCat[k])}</span>`).join('');
+  const sp=UI.sp,payer=ms.some(m=>m.id===sp.payer)?sp.payer:(ms[0]?ms[0].id:'');
+  const sum=`<div class="card"><div class="card-h"><span class="card-t">当日の出費</span>${ed?'<button class="btn sm ghost" data-act="spmembers">👥 メンバー・予算</button>':''}</div>
+    <div class="sp-sum"><div><small>今日</small><b>${fmt(today)}</b></div><div><small>合計</small><b>${fmt(all)}</b></div>${bud?`<div><small>予算の残り</small><b class="${left<0?'neg':''}">${fmt(left)}</b></div>`:''}</div>
+    ${catLine?`<div class="sp-cl">${catLine}</div>`:''}</div>`;
+  const quick=ed?`<div class="card" id="sp-quick"><div class="card-t" style="margin-bottom:10px">出費を記録</div>
+    <div class="sp-amtrow"><span class="sp-yen">¥</span><input id="sp-amt" type="text" inputmode="numeric" placeholder="金額" autocomplete="off" value="${sp.amt?esc(String(sp.amt)):''}"><button class="fchip" data-act="spclr">クリア</button></div>
+    <div class="sp-pre">${[500,1000,2000,5000,10000].map(v=>`<button class="fchip" data-act="sppre" data-v="${v}">+${v.toLocaleString('ja-JP')}</button>`).join('')}</div>
+    <div class="sp-cats">${Object.keys(SPCAT).map(k=>`<button class="fchip spcat${sp.cat===k?' on':''}" data-act="spcat" data-k="${k}">${SPCAT[k].ic} ${SPCAT[k].l}</button>`).join('')}</div>
+    <div class="two"><div class="fld"><label>払った人</label><select id="sp-payer">${ms.map(m=>`<option value="${m.id}"${m.id===payer?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div><div class="fld"><label>メモ（任意）</label><input type="text" id="sp-memo" placeholder="例：ぬいぐるみ" value="${esc(sp.memo||'')}"></div></div>
+    <div class="fld"><label>誰の分？（選んだ人で割ります）<button type="button" class="inline-btn" data-act="spall" style="margin-left:8px">全員</button></label>${spChips(p,sp.share,'sp-share')}</div>
+    <button class="btn" style="width:100%" data-act="sprec">＋ 記録する</button></div>`:'';
+  const days=[...new Set(list.map(x=>x.date||''))];
+  const rows=days.map(d=>{const xs=list.filter(x=>(x.date||'')===d),dl=d?dlabel(d):null;
+    return `<div class="sp-day"><div class="sp-dh"><span>${dl?dl.md+dl.dow:'日付なし'}</span><span>${fmt(xs.reduce((n,x)=>n+x.amount,0))}</span></div>${xs.map(x=>{
+      const inner=`<span class="sp-ic">${SPCAT[x.cat].ic}</span><span class="sp-tx"><b>${esc(x.memo||SPCAT[x.cat].l)}</b><small>${x.time?esc(x.time)+' · ':''}${esc(mbName(p,x.payer))} が払う → ${esc(spShareLabel(p,x))}</small></span><span class="sp-am">${fmt(x.amount)}</span>`;
+      return ed?`<button class="sp-row" data-act="spedit" data-id="${x.id}">${inner}</button>`:`<div class="sp-row">${inner}</div>`;}).join('')}</div>`;}).join('');
+  const hist=(p.spend||[]).length?`<div class="card"><div class="card-t" style="margin-bottom:6px">出費の一覧</div>${rows}</div>`:`<div class="card"><div class="empty">まだ出費の記録がありません${ed?'<br>上の欄から、金額を入れて記録できます。':''}</div></div>`;
+  // settlement
+  const per=c.ms.map(m=>{const b=c.bal[m.id];return `<div class="sp-per"><b>${esc(m.name)}</b><span>払った ${fmt(c.paid[m.id])}</span><span>負担 ${fmt(c.owed[m.id])}</span><span class="sp-bal ${b>0?'pos':b<0?'neg':''}">${b>0?'受け取り '+fmt(b):b<0?'支払い '+fmt(-b):'差額なし'}</span></div>`;}).join('');
+  const trs=c.tr.map((x,i)=>`<div class="sp-tr"><span><b>${esc(mbName(p,x.from))}</b> → <b>${esc(mbName(p,x.to))}</b></span><b>${fmt(x.amount)}</b>${ed?`<button class="btn sm" data-act="spsettle" data-i="${i}">精算した</button>`:''}</div>`).join('');
+  const sets=(p.settled||[]).map(x=>`<div class="sp-tr done"><span>${esc(mbName(p,x.from))} → ${esc(mbName(p,x.to))}　${fmt(x.amount)}<small> ${x.ts?new Date(x.ts).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'}):''}に精算済み</small></span>${ed?`<button class="edit-b" data-act="spsetdel" data-id="${x.id}" aria-label="取り消す">✕</button>`:''}</div>`).join('');
+  const settle=c.ms.length>1&&(p.spend||[]).length?`<div class="card"><div class="card-t" style="margin-bottom:6px">割り勘・精算</div>${per}<div class="gap"></div>${trs||'<div class="sp-ok">✅ 精算するお金はありません</div>'}${sets?`<div class="subt" style="margin-top:14px">精算済みの記録</div>${sets}`:''}<p class="help">端数は1円ずつ、メンバーの並び順で割り当てます。</p></div>`:'';
+  return sum+quick+settle+hist;
+}
+function spModal(id){
+  const p=P(),ms=membersOf(p),x=(p.spend||[]).find(y=>y.id===id);if(!x)return;
+  openModal(`<h3>出費を編集</h3><div data-form="sp" data-id="${id}">
+   <div class="fld"><label>金額（円）</label><input type="text" id="se-amt" inputmode="numeric" value="${x.amount}"></div>
+   <div class="fld"><label>分類</label><select id="se-cat">${Object.keys(SPCAT).map(k=>`<option value="${k}"${k===x.cat?' selected':''}>${SPCAT[k].ic} ${SPCAT[k].l}</option>`).join('')}</select></div>
+   <div class="fld"><label>メモ</label><input type="text" id="se-memo" value="${esc(x.memo)}"></div>
+   <div class="two"><div class="fld"><label>日付</label><input type="date" id="se-date" value="${esc(x.date)}"></div><div class="fld"><label>時間</label><input type="time" id="se-time" value="${esc(x.time)}"></div></div>
+   <div class="fld"><label>払った人</label><select id="se-payer">${ms.map(m=>`<option value="${m.id}"${m.id===x.payer?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
+   <div class="fld"><label>誰の分？</label>${spChips(p,x.share,'se-share')}</div>
+   <div class="mrow"><button class="btn ghost" data-act="closemodal">キャンセル</button><button class="btn" data-act="savesp">保存</button></div>
+   <div class="mrow" style="margin-top:10px"><button class="btn danger" data-act="delsp" data-id="${id}">削除</button></div></div>`);
+}
+function mbRow(m){return `<div class="mb-row" data-id="${m.id}"><input type="text" class="mb-name" maxlength="20" value="${esc(m.name)}" placeholder="名前"><button class="edit-b" data-act="mbdel" aria-label="削除">🗑</button></div>`;}
+function spMembersModal(){
+  const p=P(),ms=membersOf(p);
+  openModal(`<h3>メンバー・予算</h3><p class="help">割り勘に使う名前です。あとから自由に変更できます（変更は過去の出費にも反映されます）。</p>
+   <div id="mb-list">${ms.map(mbRow).join('')}</div><button type="button" class="inline-btn" data-act="mbadd">＋ メンバーを追加</button>
+   <div class="fld" style="margin-top:14px"><label>当日の予算（円・任意）</label><input type="text" id="sp-budget" inputmode="numeric" value="${p.spendBudget||''}" placeholder="例：30000"></div>
+   <div class="mrow"><button class="btn ghost" data-act="closemodal">キャンセル</button><button class="btn" data-act="savemb">保存</button></div>`);
+}
 
 /* ===== 持ち物チェックリスト（チェックの状態は端末ごとに保存） ===== */
 const PACK_KEY='evt_planner_pack_v1';let PACKCHK={};
@@ -2036,6 +2159,40 @@ const A={
   expodel:()=>{const n=P().items.filter(i=>i.lane).length;if(!n){toast('枠つきの企画はありません');return;}if(!confirm('枠つきの企画 '+n+'件をすべて削除します。よろしいですか？（元に戻せます）'))return;P().items=P().items.filter(i=>!i.lane);save(true);UI.pv='list';render();toastUndo(n+'件を削除しました');},
   savett:()=>{const p=P();p.tt={open:$('#tt-open').value||'09:00',close:$('#tt-close').value||'19:00',lanes:$('#tt-lanes').value.split(/[,、，]/).map(x=>x.trim()).filter(Boolean)};save();render();toast('時間割の設定を保存しました');},
   talall:()=>talModal(),
+  paysub:el=>{UI.paySub=el.dataset.k;render();},
+  sppre:el=>{const i=$('#sp-amt');if(!i)return;const v=(numOf(i.value)+Number(el.dataset.v));i.value=v;UI.sp.amt=v;},
+  spclr:()=>{const i=$('#sp-amt');if(i){i.value='';UI.sp.amt='';i.focus();}},
+  spcat:el=>{UI.sp.cat=el.dataset.k;document.querySelectorAll('#sp-quick .spcat').forEach(b=>b.classList.toggle('on',b===el));},
+  spshare:el=>{el.classList.toggle('on');if(el.closest('#sp-share'))UI.sp.share=spShareIds('#sp-share');},
+  spall:()=>{document.querySelectorAll('#sp-share .spchip').forEach(b=>b.classList.add('on'));UI.sp.share=spShareIds('#sp-share');},
+  sprec:()=>{if(!canEdit())return;const p=P(),amt=numOf($('#sp-amt').value);
+    if(!amt){toast('金額を入力してください');$('#sp-amt').focus();return;}
+    const sh=spShareIds('#sp-share');if(!sh.length){toast('誰の分かを、1人以上選んでください');return;}
+    const payer=$('#sp-payer').value,now=new Date();
+    (p.spend=p.spend||[]).push({id:uid(),ts:now.toISOString(),date:todayStr(),time:pad(now.getHours())+':'+pad(now.getMinutes()),amount:amt,cat:UI.sp.cat,memo:$('#sp-memo').value.trim(),payer,share:sh});
+    UI.sp.payer=payer;UI.sp.share=sh;UI.sp.amt='';UI.sp.memo='';save(true);render();toast(fmt(amt)+' を記録しました');},
+  spedit:el=>spModal(el.dataset.id),
+  savesp:()=>{const p=P(),f=$('[data-form=sp]'),x=(p.spend||[]).find(y=>y.id===f.dataset.id);if(!x)return;
+    const amt=numOf($('#se-amt').value);if(!amt){toast('金額を入力してください');return;}
+    const sh=spShareIds('#se-share');if(!sh.length){toast('誰の分かを、1人以上選んでください');return;}
+    Object.assign(x,{amount:amt,cat:$('#se-cat').value,memo:$('#se-memo').value.trim(),date:$('#se-date').value,time:$('#se-time').value,payer:$('#se-payer').value,share:sh});
+    save(true);closeModal();render();},
+  delsp:el=>{if(!confirm('この出費を削除しますか？'))return;const p=P();p.spend=(p.spend||[]).filter(x=>x.id!==el.dataset.id);save(true);closeModal();render();toastUndo('出費を削除しました');},
+  spmembers:()=>spMembersModal(),
+  mbadd:()=>{const l=$('#mb-list');if(!l)return;const d=document.createElement('div');d.innerHTML=mbRow({id:'new_'+uid(),name:''});l.appendChild(d.firstChild);const r=l.querySelectorAll('.mb-name');r[r.length-1].focus();},
+  mbdel:el=>{const row=el.closest('.mb-row'),id=row.dataset.id,p=P(),l=$('#mb-list');
+    if(l.querySelectorAll('.mb-row').length<=1){toast('メンバーは1人以上必要です');return;}
+    if(!id.startsWith('new_')&&((p.spend||[]).some(x=>x.payer===id||x.share.includes(id))||(p.settled||[]).some(x=>x.from===id||x.to===id))){toast('出費に使われているメンバーは削除できません');return;}
+    row.remove();},
+  savemb:()=>{const p=P(),rows=[...document.querySelectorAll('#mb-list .mb-row')],names=rows.map(r=>r.querySelector('.mb-name').value.trim());
+    if(names.some(n=>!n)){toast('名前が空欄の行があります');return;}
+    if(new Set(names).size!==names.length){toast('同じ名前のメンバーがいます');return;}
+    p.members=rows.map((r,i)=>({id:r.dataset.id.startsWith('new_')?uid():r.dataset.id,name:names[i]}));
+    p.spendBudget=numOf($('#sp-budget').value);save(true);closeModal();render();toast('保存しました');},
+  spsettle:el=>{const p=P(),c=spendCalc(p),x=c.tr[Number(el.dataset.i)];if(!x)return;
+    if(!confirm(mbName(p,x.from)+' → '+mbName(p,x.to)+'　'+fmt(x.amount)+'\n精算済みとして記録しますか？'))return;
+    (p.settled=p.settled||[]).push({id:uid(),ts:new Date().toISOString(),from:x.from,to:x.to,amount:x.amount});save(true);render();toast('精算済みにしました');},
+  spsetdel:el=>{if(!confirm('この精算の記録を取り消しますか？'))return;const p=P();p.settled=(p.settled||[]).filter(x=>x.id!==el.dataset.id);save(true);render();},
   packchk:el=>{const p=P();setPackOn(p,el.dataset.id,!packOn(p,el.dataset.id));render();},
   packonly:()=>{UI.packOnly=!UI.packOnly;render();},
   packreset:()=>{const p=P();if(!confirm('このイベントの持ち物のチェックを、すべて外しますか？'))return;packsOf(p).forEach(x=>setPackOn(p,x.id,false));render();toast('チェックを外しました');},
@@ -2099,7 +2256,7 @@ const A={
     const payments=tpl==='trip'?[mkp('宿泊費','stay'),mkp('交通費','move')]:[];
     const p={id:uid(),name,sub:$('#np-sub').value.trim(),color:COLORS[S.projects.length%COLORS.length],items,payments,spots:[],funds:[],links:[]};
     S.projects.push(p);S.cur=p.id;UI.kind='all';save();closeModal();UI.view='main';render();},
-  dupproj:()=>{const c=JSON.parse(JSON.stringify(P()));c.id=uid();c.name+='（コピー）';c.items.forEach(i=>i.id=uid());c.payments.forEach(x=>x.id=uid());(c.spots||[]).forEach(x=>x.id=uid());(c.packs||[]).forEach(x=>x.id=uid());S.projects.push(c);S.cur=c.id;save();render();},
+  dupproj:()=>{const c=JSON.parse(JSON.stringify(P()));c.id=uid();c.name+='（コピー）';c.items.forEach(i=>i.id=uid());c.payments.forEach(x=>x.id=uid());(c.spots||[]).forEach(x=>x.id=uid());(c.packs||[]).forEach(x=>x.id=uid());(c.spend||[]).forEach(x=>x.id=uid());(c.settled||[]).forEach(x=>x.id=uid());S.projects.push(c);S.cur=c.id;save();render();},
   delproj:()=>{if(S.projects.length<2){toast('最後のイベントは削除できません');return;}if(!confirm('「'+P().name+'」を削除します。元に戻せません。')) return;S.projects=S.projects.filter(p=>p.id!==S.cur);S.cur=S.projects[0].id;save(true);UI.view='main';render();toastUndo('イベントを削除しました');},
   color:el=>{P().color=el.dataset.c;save(true);render();},
   addfund:()=>{P().funds.push({label:'',amount:0});save(true);render();},
@@ -2117,11 +2274,14 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 function qApply(t){UI.q=t.value;const l=$('#plan-list');if(l)l.innerHTML=planListHtml(P());}
 document.addEventListener('compositionend',e=>{if(e.target.id==='q-input')qApply(e.target);});
 document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='sp-amt'){UI.sp.amt=numOf(t.value)||'';return;}
+  if(t.id==='sp-memo'){UI.sp.memo=t.value;return;}
   if(t.id==='q-input'){if(e.isComposing)return;qApply(t);}
   else if(t.id==='t-q'){const v=t.value.trim().toLowerCase();document.querySelectorAll('#t-list .trow').forEach(b=>{b.style.display=(!v||b.dataset.s.includes(v))?'':'none';});}
   else if(t.id==='r-q'){const v=t.value.trim().toLowerCase();document.querySelectorAll('#r-list .cn').forEach(b=>{b.style.display=(!v||b.dataset.s.includes(v))?'':'none';});}});
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='sp-payer'){UI.sp.payer=t.value;return;}
   if(t.id==='app-icon-input')return handleIconFile(t);
   if(t.id==='imp-input')return importJson(t);
   if(t.id==='img-input')return addImgs(t);
