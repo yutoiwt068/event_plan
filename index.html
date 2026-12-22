@@ -370,6 +370,45 @@ details.raw summary{font-size:13px;font-weight:700;color:var(--tx2);cursor:point
   .selbar{bottom:24px;}
 }
 @media(max-width:479px){.atool-l{display:none;}.hdr.adm .brand-name{display:none;}.hdr .mode button{padding:7px 13px;}}
+
+/* ===== イベントロゴ・カードのスリム化 ===== */
+.logo{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:14px;overflow:hidden;}
+.logo img{display:block;width:100%;height:100%;object-fit:contain;}
+.logo.miss{display:none;}
+.logobox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.logo.prev{height:72px;min-width:96px;max-width:200px;padding:8px 12px;border:1px solid var(--bd);}
+.logo.prev.none{color:var(--tx3);font-size:13px;font-weight:700;background:var(--soft);}
+.lb-b{display:flex;gap:8px;flex-wrap:wrap;}
+.hero-main{display:flex;flex-direction:column;align-items:flex-start;gap:12px;position:relative;z-index:1;}
+.hero-tx{min-width:0;}
+.hero-logo{height:64px;max-width:78%;padding:7px 12px;box-shadow:0 2px 10px rgba(0,0,0,.14);}
+@media(min-width:640px){.hero-main{flex-direction:row;align-items:center;gap:18px;}.hero-logo{height:84px;max-width:260px;padding:9px 16px;flex-shrink:0;}}
+.item{gap:12px;align-items:center;padding:11px 12px 11px 11px;border-left:5px solid var(--kc,var(--bd));}
+.item-ic{width:40px;height:40px;font-size:19px;}
+.item-ic.lg{width:66px;height:42px;padding:0;background:transparent;position:relative;}
+.item-ic.lg .logo.in{width:100%;height:100%;padding:4px 6px;border:1px solid var(--bd);border-radius:11px;}
+.item-ic.lg .em{display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:20px;border-radius:12px;background:color-mix(in srgb,var(--kc) 16%,var(--card));}
+.item-ic.lg:has(.logo.miss) .em{display:flex;}
+.item-ic.lg:has(.logo.miss){width:40px;}
+.item-top{display:flex;gap:10px;align-items:baseline;justify-content:flex-start;}
+.item-time{font-size:15px;font-weight:800;color:var(--ac-ink);white-space:nowrap;font-variant-numeric:tabular-nums;flex-shrink:0;}
+.item-t{font-size:16px;font-weight:700;line-height:1.35;min-width:0;}
+.item-v{margin-top:3px;font-size:13px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.item-v .venue{display:inline;border-bottom:none;color:var(--tx2);}
+.item-meta{margin-top:6px;gap:6px;}
+.item-meta .ilinks{margin:0 0 0 auto;display:flex;gap:5px;flex-wrap:nowrap;}
+.item .edit-b{width:34px;height:34px;font-size:15px;}
+.item{gap:10px;}
+.ilink.ic{width:30px;height:30px;min-height:30px;padding:0;justify-content:center;font-size:16px;border-radius:50%;}
+.bdg{font-size:12px;font-weight:700;color:var(--tx2);background:var(--soft);border-radius:99px;padding:2px 8px;white-space:nowrap;}
+.chip.dotonly{background:transparent;border:1.5px solid var(--bd);color:var(--tx3);padding:0 8px;line-height:20px;}
+.item .note{margin-top:6px;font-size:12.5px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lgl{display:flex;flex-direction:column;gap:10px;}.lgi{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.lgi .logo.prev{height:60px;}
+.lgps{display:flex;flex-wrap:wrap;gap:8px;}
+.lgp{border:1.5px solid var(--bd);background:var(--card);color:var(--tx2);border-radius:12px;min-width:56px;height:46px;padding:3px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.lgp.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac-soft);color:var(--tx);}
+.lgp .logo.in{height:100%;width:64px;padding:2px 5px;border:1px solid var(--bd);border-radius:9px;}
 </style>
 </head>
 <body>
@@ -501,9 +540,9 @@ function normCast(c){const a=Array.isArray(c)?c:String(c||'').split(/[,、，\n]
 function normalize(d){
   const projects=(d&&Array.isArray(d.projects)?d.projects:[]).map(p=>({
     id:p.id||uid(),name:p.name||'無題のイベント',sub:p.sub||'',color:p.color||COLORS[0],
-    items:(p.items||[]).map(i=>({id:i.id||uid(),title:i.title||'',kind:KINDS[i.kind]?i.kind:'other',status:STATUS[i.status]?i.status:'before',date:i.date||'',time:i.time||'',venue:i.venue||'',price:Number(i.price)||0,paid:Number(i.paid)||0,links:(i.links||[]).filter(l=>l&&l.url),note:i.note||'',cast:normCast(i.cast),imgs:normImgs(i.imgs),end:/^\d{1,2}:\d{2}$/.test(i.end||'')?i.end:'',lane:String(i.lane||'').trim()})),
+    items:(p.items||[]).map(i=>({id:i.id||uid(),title:i.title||'',kind:KINDS[i.kind]?i.kind:'other',status:STATUS[i.status]?i.status:'before',date:i.date||'',time:i.time||'',venue:i.venue||'',price:Number(i.price)||0,paid:Number(i.paid)||0,links:(i.links||[]).filter(l=>l&&l.url),note:i.note||'',cast:normCast(i.cast),imgs:normImgs(i.imgs),end:/^\d{1,2}:\d{2}$/.test(i.end||'')?i.end:'',lane:String(i.lane||'').trim(),logo:(i.logo==='none'||(typeof i.logo==='string'&&/^[\w-]+$/.test(i.logo)))?i.logo:''})),
     payments:Array.isArray(p.payments)?p.payments.map(x=>({id:x.id||uid(),title:x.title||'',kind:KINDS[x.kind]?x.kind:'other',amount:Number(x.amount)||0,paid:Number(x.paid)||0,method:x.method||'',links:(x.links||[]).filter(l=>l&&l.url),note:x.note||'',cancel:!!x.cancel,imgs:normImgs(x.imgs)})):null,
-    baseVenue:p.baseVenue||'',archived:!!p.archived,tt:{open:(p.tt&&p.tt.open)||'09:00',close:(p.tt&&p.tt.close)||'19:00',lanes:Array.isArray(p.tt&&p.tt.lanes)?p.tt.lanes.map(String).map(x=>x.trim()).filter(Boolean):[]},
+    baseVenue:p.baseVenue||'',logo:(typeof p.logo==='string'&&/^[\w-]+$/.test(p.logo))?p.logo:'',logos:[...new Set(normImgs(p.logos).concat((typeof p.logo==='string'&&/^[\w-]+$/.test(p.logo))?[p.logo]:[]))],archived:!!p.archived,tt:{open:(p.tt&&p.tt.open)||'09:00',close:(p.tt&&p.tt.close)||'19:00',lanes:Array.isArray(p.tt&&p.tt.lanes)?p.tt.lanes.map(String).map(x=>x.trim()).filter(Boolean):[]},
     spots:(p.spots||[]).map(x=>({id:x.id||uid(),name:x.name||'',cat:SPOTS[x.cat]?x.cat:'other',place:x.place||'',access:x.access||'',hours:x.hours||'',note:x.note||'',links:(x.links||[]).filter(l=>l&&l.url),imgs:normImgs(x.imgs)})),
     funds:(p.funds||[]).map(f=>({label:f.label||'',amount:Number(f.amount)||0})),
     links:(p.links||[]).filter(l=>l&&l.url).map(l=>({label:l.label||'',url:l.url,type:l.type||'auto'}))
@@ -628,7 +667,7 @@ async function unpack(str){
 }
 function publishData(keepImgs){
   let list=UI.scope==='all'?S.projects:[P()];
-  if(!keepImgs){list=JSON.parse(JSON.stringify(list));list.forEach(p=>[p.items,p.payments,p.spots].forEach(a=>(a||[]).forEach(x=>{delete x.imgs;})));}
+  if(!keepImgs){list=JSON.parse(JSON.stringify(list));list.forEach(p=>{p.logo='';p.logos=[];[p.items,p.payments,p.spots].forEach(a=>(a||[]).forEach(x=>{delete x.imgs;if(x.logo&&x.logo!=='none')x.logo='';}));});}
   return {v:1,cur:P().id,projects:list};
 }
 async function showShareLink(){
@@ -782,7 +821,8 @@ function heroHtml(p,st,cd,range){
     eye='イベント概要';title=p.name;sub=p.sub;
     tags=`<span class="hero-tag big">${cd.big}</span>${range?`<span class="hero-tag">${esc(range)}</span>`:''}`;
   }
-  return `<section class="hero"><div class="hero-top"><span class="hero-eyebrow">${eye}</span><button class="hero-btn" data-act="herochange">⇄ 表示を変更</button></div><h1>${esc(title)}</h1>${sub?`<div class="hero-sub">${esc(sub)}</div>`:''}<div class="hero-meta">${tags}</div></section>`;
+  const lg=logoById((h&&h.it.logo&&h.it.logo!=='none')?h.it.logo:p.logo,'hero-logo',p.name);
+  return `<section class="hero${lg?' has-logo':''}"><div class="hero-top"><span class="hero-eyebrow">${eye}</span><button class="hero-btn" data-act="herochange">⇄ 表示を変更</button></div><div class="hero-main">${lg}<div class="hero-tx"><h1>${esc(title)}</h1>${sub?`<div class="hero-sub">${esc(sub)}</div>`:''}</div></div><div class="hero-meta">${tags}</div></section>`;
 }
 function heroModal(){
   const p=P(),cur=heroPref(p);
@@ -931,15 +971,23 @@ function planHtml(p){
   return `<div class="card"><div class="card-h"><span class="card-t">スケジュール</span>${ed?(UI.selMode?`<span style="display:flex;gap:10px;align-items:center"><span class="sub">${UI.sel.size}件選択中</span><button class="btn sm ghost" data-act="selexit">キャンセル</button></span>`:`<span style="display:flex;gap:8px"><button class="btn sm ghost" data-act="selmode">☑ 選択</button><button class="btn sm" data-act="additem">＋ 予定を追加</button></span>`):`<span class="sub">${list.length}件</span>`}</div>${tb}${panel}<div id="plan-list">${planListHtml(p)}</div></div>`;
 }
 function itemHtml(i){
-  const ed=canEdit(),k=KINDS[i.kind],sm=UI.selMode&&ed,cal=gcalUrl(i);
-  const links=i.links.map(l=>{const u=safeUrl(l.url);if(!u)return '';const t=LTYPES[ltype({url:u,type:l.type})];return `<a class="ilink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t.ic} ${esc(l.label||t.l)}</a>`;}).join('');
-  const pay=i.price>0?(i.paid>=i.price?'<span class="chip pay-full">支払済</span>':i.paid>0?`<span class="chip pay-part">一部支払 ${fmt(i.paid)}</span>`:'<span class="chip pay-none">未払い</span>'):'';
-  const stChip=ed&&!sm?`<button class="chip st-${i.status}" data-act="cycle" data-id="${i.id}" title="タップで切替">${STATUS[i.status]} ⟳</button>`:`<span class="chip st-${i.status}">${STATUS[i.status]}</span>`;
-  const nc=(i.cast||[]).length;
-  return `<article class="item is-${i.status}${sm?' selmode':''}${sm&&UI.sel.has(i.id)?' sel':''}${sm?'':' tap'}" ${sm?`data-act="toggle"`:`data-act="detail"`} data-id="${i.id}">${sm?`<span class="chk">${UI.sel.has(i.id)?'✓':''}</span>`:''}<div class="item-ic" style="--kc:${k.c}">${k.ic}</div><div class="item-b">
-    <div class="item-top"><div class="item-t">${esc(i.title)}${isStar(i.id)?' <span class="heart">♥</span>':''}</div>${i.time?`<span class="item-time">${esc(i.time)}${i.end?'–'+esc(i.end):''}</span>`:''}</div>
-    <div class="item-meta">${stChip}${i.lane&&i.lane!=='*'?`<span class="chip">${esc(i.lane)}</span>`:''}${pay}${i.price>0?`<span class="price">${fmt(i.price)}</span>`:''}${i.venue?`<a class="venue" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.venue)}" target="_blank" rel="noopener noreferrer">📍${esc(i.venue)}</a>`:''}</div>
-    ${(links||cal)&&!sm?`<div class="ilinks">${links}${cal?`<a class="ilink cal" href="${esc(cal)}" target="_blank" rel="noopener noreferrer">📅 カレンダー</a>`:''}</div>`:''}${i.note?`<div class="note">${esc(i.note)}</div>`:''}${nc?`<div class="castmini">🎤 出演 ${nc}名 ・タップで一覧</div>`:''}${(i.imgs||[]).length?`<div class="castmini">🖼 画像 ${i.imgs.length}枚</div>`:''}</div>
+  const ed=canEdit(),k=KINDS[i.kind],sm=UI.selMode&&ed,cal=gcalUrl(i),p=P();
+  const lid=itemLogoId(i,p),useLogo=!!lid;
+  const links=i.links.map(l=>{const u=safeUrl(l.url);if(!u)return '';const t=LTYPES[ltype({url:u,type:l.type})],lb=l.label||t.l;return `<a class="ilink ic" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(lb)}" title="${esc(lb)}">${t.ic}</a>`;}).join('');
+  const calB=cal?`<a class="ilink ic cal" href="${esc(cal)}" target="_blank" rel="noopener noreferrer" aria-label="カレンダーに追加" title="カレンダーに追加">📅</a>`:'';
+  const pay=i.price>0?`<span class="chip ${i.paid>=i.price?'pay-full':i.paid>0?'pay-part':'pay-none'}">${fmt(i.price)} ${i.paid>=i.price?'✓':i.paid>0?'一部':'未払'}</span>`:'';
+  const stTxt=i.status==='before'?'':STATUS[i.status];
+  const stChip=ed&&!sm?`<button class="chip st-${i.status}${stTxt?'':' dotonly'}" data-act="cycle" data-id="${i.id}" title="状況：${STATUS[i.status]}（タップで切替）" aria-label="状況：${STATUS[i.status]}、タップで切替">${stTxt||'○'}</button>`:(stTxt?`<span class="chip st-${i.status}">${stTxt}</span>`:'');
+  const nc=(i.cast||[]).length,ni=(i.imgs||[]).length;
+  const bd=(nc?`<span class="bdg" aria-label="出演${nc}名">🎤${nc}</span>`:'')+(ni?`<span class="bdg" aria-label="画像${ni}枚">🖼${ni}</span>`:'');
+  const tile=useLogo?`<div class="item-ic lg">${logoById(lid,'in',p.name)}<span class="em">${k.ic}</span></div>`:`<div class="item-ic">${k.ic}</div>`;
+  const venue=i.venue?`<a class="venue" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.venue)}" target="_blank" rel="noopener noreferrer">📍${esc(i.venue)}</a>`:'';
+  const tags=`${i.lane&&i.lane!=='*'?`<span class="chip">${esc(i.lane)}</span>`:''}${pay}${stChip}${bd}`;
+  const icons=(links||calB)&&!sm?`<span class="ilinks">${links}${calB}</span>`:'';
+  return `<article class="item is-${i.status}${sm?' selmode':''}${sm&&UI.sel.has(i.id)?' sel':''}${sm?'':' tap'}" style="--kc:${k.c}" ${sm?`data-act="toggle"`:`data-act="detail"`} data-id="${i.id}">${sm?`<span class="chk">${UI.sel.has(i.id)?'✓':''}</span>`:''}${tile}<div class="item-b">
+    <div class="item-top">${i.time?`<span class="item-time">${esc(i.time)}${i.end?'–'+esc(i.end):''}</span>`:''}<div class="item-t">${esc(i.title)}${isStar(i.id)?' <span class="heart">♥</span>':''}</div></div>
+    ${venue?`<div class="item-v">${venue}</div>`:''}
+    ${(tags.trim()||icons)?`<div class="item-meta">${tags}${icons}</div>`:''}${i.note?`<div class="note">${esc(i.note)}</div>`:''}</div>
     ${ed&&!sm?`<button class="edit-b" data-act="edit" data-id="${i.id}" aria-label="編集">✎</button>`:''}</article>`;
 }
 /* ===== 周辺施設の自動検索（OpenStreetMap: Nominatim + Overpass） ===== */
@@ -1185,7 +1233,7 @@ function manageHtml(p){
   <div class="card"><div class="card-h"><span class="card-t">イベントの設定</span></div>
     <div class="fld"><label>イベント名</label><input type="text" data-pf="name" value="${esc(p.name)}"></div>
     <div class="fld"><label>サブタイトル（会場・期間など）</label><input type="text" data-pf="sub" value="${esc(p.sub)}"></div>
-    <div class="fld"><span class="lbl">テーマカラー</span><div class="swatches">${COLORS.map(c=>`<button class="sw${c===p.color?' on':''}" style="background:${c}" data-act="color" data-c="${c}" aria-label="色 ${c}"></button>`).join('')}</div></div>
+    ${logoBox(p)}<div class="fld"><span class="lbl">テーマカラー</span><div class="swatches">${COLORS.map(c=>`<button class="sw${c===p.color?' on':''}" style="background:${c}" data-act="color" data-c="${c}" aria-label="色 ${c}"></button>`).join('')}</div></div>
     ${archBox(p)}<div class="mrow" style="margin-top:6px"><button class="btn ghost" data-act="dupproj">複製</button><button class="btn danger" data-act="delproj">このイベントを削除</button></div>
     <p class="help">音楽フェス・ライブ・遠征など、イベントごとにプロジェクトを分けて管理できます。上部の「＋ イベント追加」で新規作成。</p>
   </div>
@@ -1292,7 +1340,7 @@ async function imgUrl(id){
 function hydrateImgs(root){
   (root||document).querySelectorAll('img[data-img]:not([src])').forEach(async el=>{
     const u=await imgUrl(el.dataset.img);
-    if(u)el.src=u;else if(el.classList.contains('av'))el.remove();else{const t=el.closest('.thumb');if(t)t.classList.add('miss');}
+    if(u)el.src=u;else if(el.classList.contains('av'))el.remove();else{const t=el.closest('.thumb,.logo');if(t)t.classList.add('miss');}
   });
 }
 function resizeImage(file){return new Promise((res,rej)=>{
@@ -1330,7 +1378,7 @@ async function galDraw(){
   if(im){if(u)im.src=u;else im.replaceWith(Object.assign(document.createElement('div'),{className:'vw-note',textContent:'この端末には画像がありません（別の端末で追加された画像は表示できません）'}));}
 }
 function blobToDataUrl(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b);});}
-function projImgIds(projects){const set=new Set();projects.forEach(p=>[p.items,p.payments,p.spots].forEach(a=>(a||[]).forEach(x=>(x.imgs||[]).forEach(id=>set.add(id)))));return [...set];}
+function projImgIds(projects){const set=new Set();projects.forEach(p=>{if(p.logo)set.add(p.logo);(p.logos||[]).forEach(id=>set.add(id));});projects.forEach(p=>[p.items,p.payments,p.spots].forEach(a=>(a||[]).forEach(x=>(x.imgs||[]).forEach(id=>set.add(id)))));return [...set];}
 async function collectImages(projects,extra){
   const out={};
   for(const id of projImgIds(projects).concat(extra||[])){
@@ -1352,6 +1400,63 @@ async function gcImgs(){
     const hay=JSON.stringify(S.projects)+(sget(HIST_KEY)||'')+(sget(TAL_KEY)||'');
     for(const k of keys){if(!hay.includes(k))await imgDel(k);}
   }catch(e){}
+}
+
+
+/* ===== イベントのロゴ：端末内に保存（背景の単色は自動で透過） ===== */
+function logoProcess(file){return new Promise((res,rej)=>{
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{try{
+    const iw=im.naturalWidth,ih=im.naturalHeight,cut=Math.max(0,Math.min(6,Math.floor(Math.min(iw,ih)*.01)));
+    const sw=iw-cut*2,sh=ih-cut*2,k=Math.min(1,720/sw),w=Math.max(1,Math.round(sw*k)),h=Math.max(1,Math.round(sh*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,cut,cut,sw,sh,0,0,w,h);
+    const d=x.getImageData(0,0,w,h),a=d.data,at=(X,Y)=>(Y*w+X)*4;
+    const cs=[[1,1],[w-2,1],[1,h-2],[w-2,h-2]].map(q=>{const o=at(Math.max(0,q[0]),Math.max(0,q[1]));return [a[o],a[o+1],a[o+2],a[o+3]];});
+    const opaque=cs.every(q=>q[3]>=250);
+    const avg=[0,1,2].map(j=>cs.reduce((t,q)=>t+q[j],0)/4);
+    const flat=opaque&&cs.every(q=>Math.max(Math.abs(q[0]-avg[0]),Math.abs(q[1]-avg[1]),Math.abs(q[2]-avg[2]))<16);
+    let x0=w,y0=h,x1=-1,y1=-1;
+    for(let Y=0;Y<h;Y++)for(let X=0;X<w;X++){
+      const o=at(X,Y);let al=a[o+3];
+      if(flat){
+        const dist=Math.max(Math.abs(a[o]-avg[0]),Math.abs(a[o+1]-avg[1]),Math.abs(a[o+2]-avg[2]));
+        const f=dist<=4?0:dist>=18?1:(dist-4)/14;al=al*f;a[o+3]=al;
+      }
+      const ink=al>200&&(a[o]+a[o+1]+a[o+2])/3<246;
+      if(ink){if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;}
+    }
+    if(x1<0){x0=0;y0=0;x1=w-1;y1=h-1;}
+    x.putImageData(d,0,0);
+    const pad=Math.round(Math.max(x1-x0,y1-y0)*.03);
+    x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+    const cw=x1-x0+1,ch=y1-y0+1,o=document.createElement('canvas');o.width=cw;o.height=ch;
+    o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,cw,ch);
+    URL.revokeObjectURL(url);o.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/png');
+  }catch(e){URL.revokeObjectURL(url);rej(e);}};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('load'));};im.src=url;});}
+function logoById(id,cls,nm){return id&&id!=='none'?`<span class="logo ${cls||''}"><img data-img="${id}" alt="${esc(nm||'')}"></span>`:'';}
+function logoHtml(p,cls){return p?logoById(p.logo,cls,p.name):'';}
+function itemLogoId(i,p){if(i.logo==='none')return '';if(i.logo)return i.logo;return (i.kind==='event'||i.kind==='stage'||i.kind==='expo')?(p.logo||''):'';}
+async function logoPick(inp){
+  const fs=[...inp.files];inp.value='';if(!fs.length)return;
+  if(!window.indexedDB){toast('この環境では画像を保存できません');return;}
+  const p=P();p.logos=p.logos||[];let n=0;
+  for(const f of fs){try{const b=await logoProcess(f),id='logo_'+uid();await imgPut(id,b);p.logos.push(id);if(!p.logo)p.logo=id;n++;}catch(e){}}
+  if(n){save(true);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}toast(n+'枚のロゴを追加しました');render();}
+  else toast('画像を読み込めませんでした');
+}
+function logoBox(p){
+  const row=(p.logos||[]).map(id=>`<div class="lgi"><span class="logo prev"><img data-img="${id}" alt=""></span><div class="lb-b">${id===p.logo?'<span class="chip st-ready">既定</span>':`<button class="btn sm ghost" data-act="logodef" data-id="${id}">既定にする</button>`}<button class="btn sm ghost" data-act="logorm" data-id="${id}">外す</button></div></div>`).join('');
+  return `<div class="fld"><span class="lbl">イベントのロゴ（この端末に保存されます）</span>
+   <div class="lgl">${row||'<span class="logo prev none">未設定</span>'}</div>
+   <input type="file" id="logo-in" accept="image/*" multiple style="display:none"><button class="btn sm" style="margin-top:10px" data-act="logoset">＋ ロゴを追加</button>
+   <p class="help" style="margin-top:8px">複数登録できます。「既定」のロゴがトップとイベント・ステージ・EXPOの予定に使われ、予定ごとに別のロゴも選べます（予定の編集画面）。背景が単色の画像は自動で透過します。</p></div>`;
+}
+function logoPickerHtml(p,cur){
+  if(!(p.logos||[]).length)return '';
+  const o=(v,inner,t)=>`<button type="button" class="lgp${(cur||'')===v?' on':''}" data-act="lgpick" data-v="${v}" aria-label="${t}" title="${t}">${inner}</button>`;
+  return `<div class="fld"><label>ロゴ</label><input type="hidden" id="f-logo" value="${esc(cur||'')}"><div class="lgps">${o('','<span>自動</span>','自動（既定のロゴ）')}${o('none','<span>なし</span>','ロゴなし')}${(p.logos||[]).map(id=>o(id,`<span class="logo in"><img data-img="${id}" alt=""></span>`,'このロゴを使う')).join('')}</div></div>`;
 }
 
 /* ===== 出演者の写真（アイコン）：端末内のみ ===== */
@@ -1559,6 +1664,7 @@ function itemModal(id){
     <div class="two"><div class="fld"><label>料金（円）</label><input type="number" id="f-price" inputmode="numeric" min="0" value="${i.price||''}" placeholder="0"></div><div class="fld"><label>支払済み（円）</label><input type="number" id="f-paid" inputmode="numeric" min="0" value="${i.paid||''}" placeholder="0"><button type="button" class="inline-btn" data-act="paidfull">全額支払済にする</button></div></div>
     <div class="fld"><label>出演者（カンマ・改行区切り）</label><textarea id="f-cast" rows="3" placeholder="例：ときのそら、星街すいせい">${esc((i.cast||[]).join('、'))}</textarea></div>
     <div class="fld"><label>リンク（公式HP・ホテル・Googleドキュメント等）</label><div id="f-links">${i.links.map(linkRow).join('')}</div><button type="button" class="inline-btn" data-act="addlinkrow">＋ リンクを追加</button></div>
+    ${logoPickerHtml(P(),i.logo)}
     ${imgWidgetHtml(i.imgs)}
     <div class="fld"><label>メモ</label><textarea id="f-note" placeholder="予約番号・注意事項など">${esc(i.note)}</textarea></div>
     <div class="mrow"><button class="btn ghost" data-act="closemodal">キャンセル</button><button class="btn" data-act="saveitem">保存</button></div>
@@ -1569,6 +1675,7 @@ function saveItem(){
   const title=$('#f-title').value.trim();if(!title){$('#f-title').focus();toast('タイトルを入力してください');return;}
   const links=[...document.querySelectorAll('#f-links .lr')].map(r=>({label:r.querySelector('.l-label').value.trim(),url:safeUrl(r.querySelector('.l-url').value),type:'auto'})).filter(l=>l.url);
   const o={title,kind:$('#f-kind').value,status:$('#f-status').value,date:$('#f-date').value,time:$('#f-time').value,end:$('#f-end').value,lane:$('#f-lane').value.trim(),venue:$('#f-venue').value.trim(),price:Math.max(0,Number($('#f-price').value)||0),paid:Math.max(0,Number($('#f-paid').value)||0),links,note:$('#f-note').value.trim(),cast:normCast($('#f-cast').value),imgs:IMGW.ids.slice()};
+  const lf=$('#f-logo');if(lf)o.logo=lf.value;
   if(id)Object.assign(P().items.find(x=>x.id===id),o);else P().items.push(Object.assign({id:uid()},o));
   save();closeModal();render();
 }
@@ -1839,6 +1946,10 @@ const A={
   expodel:()=>{const n=P().items.filter(i=>i.lane).length;if(!n){toast('枠つきの企画はありません');return;}if(!confirm('枠つきの企画 '+n+'件をすべて削除します。よろしいですか？（元に戻せます）'))return;P().items=P().items.filter(i=>!i.lane);save(true);UI.pv='list';render();toastUndo(n+'件を削除しました');},
   savett:()=>{const p=P();p.tt={open:$('#tt-open').value||'09:00',close:$('#tt-close').value||'19:00',lanes:$('#tt-lanes').value.split(/[,、，]/).map(x=>x.trim()).filter(Boolean)};save();render();toast('時間割の設定を保存しました');},
   talall:()=>talModal(),
+  logoset:()=>{const i=$('#logo-in');if(i)i.click();},
+  logorm:el=>{const p=P(),id=el.dataset.id;p.logos=(p.logos||[]).filter(x=>x!==id);if(p.logo===id)p.logo=p.logos[0]||'';p.items.forEach(i=>{if(i.logo===id)i.logo='';});save(true);render();toast('ロゴを外しました');},
+  logodef:el=>{P().logo=el.dataset.id;save(true);render();toast('既定のロゴを変更しました');},
+  lgpick:el=>{const h=$('#f-logo');if(h)h.value=el.dataset.v;document.querySelectorAll('.lgp').forEach(b=>b.classList.toggle('on',b===el));},
   talset:el=>{TAL_TARGET=el.dataset.n;const i=$('#tal-one');if(i)i.click();},
   talrm:async el=>{const n=el.dataset.n,id=TAL[n];delete TAL[n];saveTal();if(id){delete IMGURL[id];try{await imgDel(id);}catch(e){}}talModal();render();},
   gal:el=>openGallery(el.dataset.g.split(','),Number(el.dataset.i)||0),
@@ -1911,6 +2022,7 @@ document.addEventListener('change',e=>{
   if(t.id==='img-input')return addImgs(t);
   if(t.id==='tal-bulk')return talBulk(t);
   if(t.id==='tal-one')return talOne(t);
+  if(t.id==='logo-in')return logoPick(t);
   if(t.name==='scope'){UI.scope=t.value;return;}
   if(t.id==='imp-file'){const f=t.files&&t.files[0];t.value='';impRunImage(f);return;}
   if(t.id==='near-r'){UI.radius=Number(t.value)||500;if(UI.nearCat)runNear(UI.nearCat);else render();return;}
