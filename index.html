@@ -470,6 +470,9 @@ details.raw summary{font-size:13px;font-weight:700;color:var(--tx2);cursor:point
 .sp-ok{padding:10px 0;font-weight:700;color:var(--ok,#1a9a5b);}
 .mb-row{display:flex;gap:8px;margin-bottom:8px;}
 .mb-row input{flex:1;min-width:0;}
+.hero-bs{display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end;flex-shrink:0;}
+.hero-bs .hero-btn{white-space:nowrap;padding-left:11px;padding-right:11px;}
+.hero-top .hero-eyebrow{min-width:0;}
 </style>
 </head>
 <body>
@@ -877,6 +880,15 @@ function pickHero(p){
   const t=todayStr(),up=sorted.filter(i=>i.date>=t);
   return up.length?{it:up[0]}:{it:sorted[sorted.length-1],past:true};
 }
+function heroLogoId(p,h){if(h){if(h.it.logo==='none')return '';if(h.it.logo)return h.it.logo;}return p.logo||'';}
+function heroLogoModal(){
+  const p=P(),h=pickHero(p),logos=p.logos||[],cur=h?(h.it.logo||''):(p.logo||'');
+  const o=(v,inner,t)=>`<button type="button" class="lgp${cur===v?' on':''}" data-act="herologoset" data-v="${v}" aria-label="${t}" title="${t}">${inner}</button>`;
+  const opts=(h?o('','<span>自動</span>','自動（既定のロゴ）'):'')+o('none','<span>なし</span>','ロゴなし')+logos.map(id=>o(id,`<span class="logo in"><img data-img="${id}" alt=""></span>`,'このロゴを使う')).join('');
+  openModal(`<h3>トップのロゴを変更</h3><p class="help">${h?`表示中の予定「${esc(h.it.title)}」のロゴを変更します（予定カードのロゴにも反映されます）。`:'イベントの既定のロゴを変更します（予定カードのロゴにも反映されます）。'}</p>
+   ${logos.length?`<div class="lgps" style="margin:12px 0">${opts}</div>`:'<div class="empty">ロゴが未登録です<br>「⚙ 設定」→「イベントのロゴ」から追加できます。</div>'}
+   <div class="mrow"><button class="btn ghost" data-act="closemodal">閉じる</button></div>`);
+}
 function heroHtml(p,st,cd,range){
   const h=pickHero(p),t=todayStr();
   let eye,title,sub='',tags='';
@@ -890,8 +902,8 @@ function heroHtml(p,st,cd,range){
     eye='イベント概要';title=p.name;sub=p.sub;
     tags=`<span class="hero-tag big">${cd.big}</span>${range?`<span class="hero-tag">${esc(range)}</span>`:''}`;
   }
-  const lg=logoById((h&&h.it.logo&&h.it.logo!=='none')?h.it.logo:p.logo,'hero-logo',p.name);
-  return `<section class="hero${lg?' has-logo':''}"><div class="hero-top"><span class="hero-eyebrow">${eye}</span><button class="hero-btn" data-act="herochange">⇄ 表示を変更</button></div><div class="hero-main">${lg}<div class="hero-tx"><h1>${esc(title)}</h1>${sub?`<div class="hero-sub">${esc(sub)}</div>`:''}</div></div><div class="hero-meta">${tags}</div></section>`;
+  const lg=logoById(heroLogoId(p,h),'hero-logo',p.name);
+  return `<section class="hero${lg?' has-logo':''}"><div class="hero-top"><span class="hero-eyebrow">${eye}</span><span class="hero-bs">${canEdit()?'<button class="hero-btn" data-act="herologo">🖼 ロゴ</button>':''}<button class="hero-btn" data-act="herochange">⇄ 表示を変更</button></span></div><div class="hero-main">${lg}<div class="hero-tx"><h1>${esc(title)}</h1>${sub?`<div class="hero-sub">${esc(sub)}</div>`:''}</div></div><div class="hero-meta">${tags}</div></section>`;
 }
 function heroModal(){
   const p=P(),cur=heroPref(p);
@@ -2146,6 +2158,8 @@ const A={
   selall:()=>{const ids=visibleItems(P()).map(i=>i.id),all=ids.every(id=>UI.sel.has(id));ids.forEach(id=>{if(all)UI.sel.delete(id);else UI.sel.add(id);});render();},
   seldel:()=>{const n=UI.sel.size;if(!n){toast('予定を選択してください');return;}if(!confirm('選択した'+n+'件を削除しますか？'))return;P().items=P().items.filter(i=>!UI.sel.has(i.id));UI.selMode=false;UI.sel=new Set();save(true);render();toastUndo(n+'件を削除しました');},
   herochange:()=>heroModal(),
+  herologo:()=>heroLogoModal(),
+  herologoset:el=>{const p=P(),h=pickHero(p),v=el.dataset.v;if(h){h.it.logo=v;}else{p.logo=v==='none'?'':v;}save(true);closeModal();render();toast('ロゴを変更しました');},
   savehero:()=>{const r=document.querySelector('input[name=hero]:checked');if(r){setHeroPref(P(),r.value);toast('この端末の表示を変更しました');}closeModal();render();},
   edit:el=>itemModal(el.dataset.id),
   detail:el=>detailModal(el.dataset.id),
